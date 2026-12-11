@@ -1,0 +1,16 @@
+{
+  "name": "Contaê! · contas da casa",
+  "short_name": "Contaê!",
+  "description": "As contas da casa, do casal e da clínica num lugar só.",
+  "lang": "pt-BR",
+  "start_url": "./#mes",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101218",
+  "theme_color": "#101218",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
