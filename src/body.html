@@ -1,0 +1,65 @@
+<body>
+<header class="hd"><div class="wrap">
+  <div class="hd-row">
+    <button class="av" id="av" data-act="ir:ajustes" aria-label="Ajustes e perfil"><span id="av-t">A</span><i class="dot" id="sync"></i></button>
+    <span class="hd-sp"></span>
+    <button class="hb" id="olho" data-act="olho" aria-label="Ocultar valores"></button>
+    <button class="hb" id="btn-busca" data-act="buscar" aria-label="Buscar em todas as contas"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+    <button class="hb" data-act="ir:ajustes" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div id="hd-txt"></div>
+  <div id="mesnav"><div class="mp"><button id="ant" aria-label="Mês anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button class="mpl" id="mtit" data-act="hoje">—</button><button id="prox" aria-label="Próximo mês"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div><button class="mp-hoje" id="hoje" hidden>Voltar para hoje</button></div>
+</div></header>
+
+<main class="wrap">
+  <section id="v-mes">
+    <div id="m-banner"></div>
+    <div class="blk" id="m-hero"></div>
+    <div class="blk"><div class="sc" id="m-sc"></div><div id="m-next" style="margin-top:18px"></div></div>
+    <div class="blk" id="m-ent"></div>
+    <div class="blk" id="m-cart"></div>
+    <div class="blk" id="m-avisos"></div>
+    <div class="blk" id="m-sec-l">
+      <div class="blk-h">Contas do mês <small id="m-count"></small></div>
+      <div class="fls" id="f-st"></div>
+      <div class="fls" id="f-tit"></div>
+      <div id="m-lista"></div>
+    </div>
+  </section>
+  <section id="v-resumo"><div id="r-body"></div></section>
+  <section id="v-casal"><div id="c-body"></div></section>
+  <section id="v-fixas"><div id="x-body"></div></section>
+  <section id="v-ajustes"><div id="a-body"></div></section>
+</main>
+
+<nav class="tabs" aria-label="Seções"><div class="in5">
+  <button data-v="mes" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-v="resumo"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Resumo</button>
+  <button data-act="lancar-abrir" aria-label="Lançar conta ou entrada"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-v="casal"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M2.5 19c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5M13.8 15c.8-.6 1.7-1 2.7-1 2.1 0 3.8 1.5 4.5 4"/></svg>Casal</button>
+  <button data-v="fixas"><svg class="i" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Fixas</button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet-l" role="dialog" aria-modal="true" aria-labelledby="shl-t"><div class="sh-h"><h2 id="shl-t">Lançar</h2><button class="x" id="shl-x" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form class="cmd" id="cmd" autocomplete="off">
+    <input id="cmd-in" placeholder="Ex.: luz 318 dia 15" aria-label="Lançar escrevendo" enterkeyhint="done">
+    <button type="button" class="cb" id="mic" aria-label="Falar" hidden><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="cb go" aria-label="Lançar"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <div class="prev" id="prev" aria-live="polite"></div>
+  <div class="ex" id="ex"><button type="button">plano de saúde 1890 dia 10 todo mês</button><button type="button">INSS da clínica 303,60 dia 15</button><button type="button">mercado 412 pago</button><button type="button">autoclave 540 em 6x</button><button type="button">recebi plantão 1450 hoje</button><button type="button">salário 9800 dia 5 todo mês</button></div>
+  <div class="or">ou preencha</div>
+  <div class="btns"><button type="button" class="btn" data-act="form-conta">Conta a pagar</button><button type="button" class="btn" data-act="form-entrada">Entrada</button></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="sh-h"><h2 id="sh-t"></h2><button class="x" id="sh-x" type="button" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><form id="sh-f" novalidate></form></div>
+<div class="dlg" id="dlg" role="alertdialog" aria-modal="true"><div class="bx"><p id="dlg-p"></p><div class="btns"><button class="btn" id="dlg-n">Cancelar</button><button class="btn prim" id="dlg-y">Confirmar</button></div></div></div>
+<div class="toast" id="toast" role="status"><span id="toast-t"></span><button id="toast-b" hidden>Desfazer</button></div>
+<div class="login" id="login"><div class="bx">
+  <img class="lg-ico" src="icons/icon-192.png" alt="" width="68" height="68">
+  <h1>Contaê!</h1>
+  <p>As contas da casa, do casal e da clínica num lugar só. Entre com o seu e-mail.</p>
+  <form id="lg-f"><div class="fld"><label for="lg-mail">E-mail</label><input class="inp" id="lg-mail" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></div><button class="btn" type="submit" id="lg-go">Receber código de acesso</button></form>
+  <form id="lg-c" hidden><div class="fld"><label for="lg-cod">Código recebido por e-mail</label><input class="inp" id="lg-cod" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos" maxlength="10"></div><button class="btn" type="submit">Entrar</button><button class="btn gh" type="button" id="lg-back">Usar outro e-mail</button></form>
+  <div class="msg" id="lg-msg"></div>
+</div></div>
