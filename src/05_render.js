@@ -204,7 +204,7 @@ function rFixas(){
 function rAjustes(){
   const el=$('#a-body');if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))return;
   const c0=cfg();
-  const conta=S.backend==='supa'&&S.user?'<div class="set"><h3>Sua conta</h3><div class="kv"><span>Entrou como</span><b>'+esc(S.user.email||'')+'</b></div><div style="margin-top:10px"><button class="btn sm" type="button" data-act="sair">Sair deste aparelho</button></div></div>':'';
+  const conta=S.backend==='supa'&&S.user?'<div class="set"><h3>Sua conta</h3><div class="kv"><span>Entrou como</span><b>'+esc(S.user.email||'')+'</b></div><div class="fld" style="margin-top:14px"><label for="a-pw">Criar ou trocar a senha</label><input class="inp" id="a-pw" type="password" autocomplete="new-password" placeholder="pelo menos 8 caracteres"></div><div class="fld"><label for="a-pw2">Repita a senha</label><input class="inp" id="a-pw2" type="password" autocomplete="new-password"></div><p class="hint" style="margin:-6px 0 12px">Com a senha, você entra direto pelo e-mail e senha, sem esperar link.</p><div class="btns" style="justify-content:flex-start"><button class="btn sm prim" type="button" data-act="senha">Salvar senha</button><button class="btn sm" type="button" data-act="sair">Sair deste aparelho</button></div></div>':'';
   const ondeTxt=S.backend==='supa'?'As contas ficam no banco de dados de vocês e só abrem para os dois e-mails liberados. Cada um vê as mudanças do outro em segundos.'
     :S.mode==='db'?'As contas ficam guardadas junto com esta página e aparecem para quem você convidar como editor.':'Agora as contas ficam só neste aparelho.';
   el.innerHTML=conta+

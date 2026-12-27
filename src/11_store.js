@@ -74,6 +74,11 @@ async function entrou(session){
   if(papel==='p1'||papel==='p2'){UI.me=papel;saveUI()}
   ligarDb(supaDb(S.sb));
 }
+async function salvarSenha(){if(!S.sb||!S.user)return;const a=$('#a-pw').value,b=$('#a-pw2').value;
+  if(a.length<8){toast('Use pelo menos 8 caracteres');$('#a-pw').focus();return}if(a!==b){toast('As duas senhas não são iguais');return}
+  const{error}=await S.sb.auth.updateUser({password:a});
+  if(error){toast(/reauth|nonce/i.test(error.message)?'O Supabase pediu confirmação por e-mail; tente pelo "Esqueci a senha"':/weak|short|characters|different/i.test(error.message)?'Escolha outra senha, com letras e números':'Não deu para salvar a senha agora');return}
+  $('#a-pw').value='';$('#a-pw2').value='';toast('Senha salva. Da próxima vez, entre com e-mail e senha.')}
 async function sair(){if(!S.sb)return;if(!await ask('Sair deste aparelho? As contas continuam guardadas.','Sair'))return;await S.sb.auth.signOut();location.reload()}
 async function iniciarSupa(conf){
   S.recup=/type=recovery/.test(location.hash);

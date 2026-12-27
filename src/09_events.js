@@ -111,6 +111,7 @@ document.addEventListener('click',e=>{
   if(act==='csv'){csv();return}
   if(act==='ics'){ics();return}
   if(act==='sair'){sair();return}
+  if(act==='senha'){salvarSenha();return}
   if(act==='pagar-det'){const id=$('#sh-f').dataset.id;fecharFolha();alternarPago(id);return}
   if(act==='editar-det'){abrirConta($('#sh-f').dataset.id);return}
   if(act==='copiar-cod'){const c=acharItem($('#sh-f').dataset.id);if(c&&c.cod&&navigator.clipboard)navigator.clipboard.writeText(c.cod).then(()=>toast('Código copiado'),()=>toast('Não deu para copiar aqui'));return}
