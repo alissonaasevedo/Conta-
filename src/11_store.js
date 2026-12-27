@@ -3,11 +3,11 @@ function ligarDb(db){
   S.db=db;S.mode='db';S.contas={};S.fixas={};S.cfg=null;S.loaded=false;S.stale=false;
   const got={c:false,f:false,g:false};
   const t=setTimeout(()=>{if(!S.loaded){S.stale=true;render()}},10000);
-  const fim=()=>{if(got.c&&got.f&&got.g&&!S.loaded){S.loaded=true;S.stale=false;clearTimeout(t)}else if(S.loaded)S.stale=false;render()};
+  const fim=()=>{if(got.c&&got.f&&got.g&&!S.loaded){S.loaded=true;S.stale=false;clearTimeout(t);setTimeout(reenviar,300)}else if(S.loaded)S.stale=false;render()};
   const err=k=>e=>{got[k]=true;if(e&&(e.code==='revoked'||e.code==='unavailable'))S.stale=true;render()};
-  db.collection('contas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.contas=o;if(!s.metadata.fromCache)got.c=true;fim()},err('c'));
-  db.collection('fixas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.fixas=o;if(!s.metadata.fromCache)got.f=true;fim()},err('f'));
-  db.doc('config/geral').onSnapshot(d=>{S.cfg=d.exists?{...d.data()}:null;if(!d.metadata.fromCache)got.g=true;fim()},err('g'));
+  db.collection('contas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.contas=pendAplicar('contas',o);if(!s.metadata.fromCache)got.c=true;fim()},err('c'));
+  db.collection('fixas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.fixas=pendAplicar('fixas',o);if(!s.metadata.fromCache)got.f=true;fim()},err('f'));
+  db.doc('config/geral').onSnapshot(d=>{{const pc=pendLer()['config/geral'];S.cfg=pc&&pc.set?{...pc.set}:d.exists?{...d.data()}:null}if(!d.metadata.fromCache)got.g=true;fim()},err('g'));
 }
 function modoLocal(){if(S.mode!=='init')return;S.mode='local';S.loaded=true;loadLocal();render()}
 
@@ -26,7 +26,7 @@ function supaDb(sb){
     if(p.eventType==='DELETE'){const o=p.old||{};if(cache[o.col])cache[o.col].delete(o.id)}else{const x=p.new||{};if(cache[x.col])cache[x.col].set(x.id,x.data)}
     if(ready)emit()}).subscribe(st=>{if(st==='SUBSCRIBED')tentar()});
   tentar();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tentar()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tentar();setTimeout(reenviar,1500)}});
   window.addEventListener('online',tentar);
   const erro=e=>Object.assign(new Error(e.message||'erro'),{code:e.code==='42501'||/row-level security|permission/i.test(e.message||'')?'invalid_argument':'unavailable'});
   const split=p=>{const i=p.indexOf('/');return{col:p.slice(0,i),id:p.slice(i+1)}};

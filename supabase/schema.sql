@@ -19,7 +19,7 @@ create table if not exists public.docs (
 );
 
 create or replace function public.docs_carimbo() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.atualizado_em := now();
   new.atualizado_por := auth.email();
@@ -36,6 +36,9 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.meu_papel() from public;
 grant execute on function public.meu_papel() to authenticated;
+
+-- O app (usuário logado) precisa poder ler e gravar; as regras abaixo limitam a vocês dois
+grant select, insert, update, delete on table public.docs to authenticated;
 
 -- Regras: só os e-mails da tabela membros leem e escrevem
 alter table public.membros enable row level security;

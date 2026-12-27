@@ -558,20 +558,28 @@ function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if
 function saveLocal(){if(S.mode!=='local')return;try{localStorage.setItem(LK,JSON.stringify({contas:S.contas,fixas:S.fixas,cfg:S.cfg}))}catch(e){toast('Não deu para guardar neste aparelho')}}
 /* escrita: uma de cada vez por documento */
 const Q={};
+/* o que ainda não chegou ao banco fica guardado no aparelho e é reenviado */
+const PK='contae.pend';
+const pendLer=()=>{try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){return{}}};
+function pendSet(path,v){try{const p=pendLer();if(v===undefined)delete p[path];else p[path]=v;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+function pendAplicar(col,o){const p=pendLer();for(const[path,v]of Object.entries(p)){const i=path.indexOf('/');if(path.slice(0,i)!==col)continue;const id=path.slice(i+1);if(v.del)delete o[id];else if(v.set)o[id]={...v.set,id}}return o}
+async function reenviar(){if(S.mode!=='db')return;const p=pendLer();let n=0;
+  for(const[path,v]of Object.entries(p)){try{await enq(path,()=>v.del?S.db.doc(path).delete():S.db.doc(path).set(v.set));pendSet(path);n++}catch(e){}}
+  if(n)toast(n===1?'1 lançamento guardado no aparelho foi salvo no banco':n+' lançamentos guardados no aparelho foram salvos no banco')}
 function enq(path,fn){const p=(Q[path]||Promise.resolve()).then(fn);Q[path]=p.catch(()=>{});return p}
-function erroDb(e){const c=e&&e.code;if(c==='invalid_argument'){S.ro=true;toast('Sem permissão para alterar estas contas')}else if(c==='quota_exceeded')toast('O espaço de dados encheu. Apague contas antigas.');else toast('Não salvou agora. Tente de novo.');render()}
+function erroDb(e){const c=e&&e.code;if(c==='invalid_argument'){toast('O banco recusou a gravação. O lançamento ficou guardado neste aparelho e será reenviado.')}else if(c==='quota_exceeded')toast('O espaço de dados encheu. Apague contas antigas.');else toast('Sem conexão com o banco agora. O lançamento ficou guardado neste aparelho e será reenviado.');render()}
 async function gravar(col,obj){
   obj=JSON.parse(JSON.stringify(obj));delete obj.virtual;obj.atualizadoEm=new Date().toISOString();obj.por=UI.me;
   S[col][obj.id]=obj;render();
-  if(S.mode==='db'){const path=col+'/'+obj.id;try{await enq(path,()=>S.db.doc(path).set(obj))}catch(e){erroDb(e)}}else saveLocal();
+  if(S.mode==='db'){const path=col+'/'+obj.id;pendSet(path,{set:obj});try{await enq(path,()=>S.db.doc(path).set(obj));pendSet(path)}catch(e){erroDb(e)}}else saveLocal();
 }
 async function apagar(col,id){
   delete S[col][id];render();
-  if(S.mode==='db'){const path=col+'/'+id;try{await enq(path,()=>S.db.doc(path).delete())}catch(e){erroDb(e)}}else saveLocal();
+  if(S.mode==='db'){const path=col+'/'+id;pendSet(path,{del:1});try{await enq(path,()=>S.db.doc(path).delete());pendSet(path)}catch(e){erroDb(e)}}else saveLocal();
 }
 async function gravarCfg(novo){
   S.cfg=JSON.parse(JSON.stringify(novo));render();
-  if(S.mode==='db'){try{await enq('config/geral',()=>S.db.doc('config/geral').set(S.cfg))}catch(e){erroDb(e)}}else saveLocal();
+  if(S.mode==='db'){const c=S.cfg;pendSet('config/geral',{set:c});try{await enq('config/geral',()=>S.db.doc('config/geral').set(c));pendSet('config/geral')}catch(e){erroDb(e)}}else saveLocal();
 }
 
 /* ── regras ── */
@@ -583,7 +591,7 @@ function itensMes(m){
     const id='f_'+f.id+'_'+m;if(S.contas[id])continue;
     const dia=Math.min(+f.dia||1,diasNoMes(m));
     const o={id,virtual:true,fixaId:f.id,mes:m,desc:f.desc,cat:f.cat,titular:f.titular,valor:+f.valor||0,venc:m+'-'+pad(dia),status:'pendente',forma:f.forma,exemplo:!!f.exemplo};
-    if(f.tipo==='entrada')o.tipo='entrada';
+    if(f.tipo==='entrada')o.tipo='entrada';if(f.pix)o.pix=f.pix;
     out.push(o);
   }
   return out.sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:(a.desc||'').localeCompare(b.desc||''));
@@ -903,7 +911,7 @@ function detalhe(id){
    '<button type="button" class="btn" data-act="editar-det">'+SV.edit+'Editar</button><button type="button" class="btn danger" data-act="excluir-conta">'+SV.trash+(c.fixaId?'Pular o mês':'Excluir')+'</button></div>';
   abrirFolha(ent?'Entrada':'Conta','<div class="det-top">'+tile(c.cat,e==='paga'&&!naFatura(c))+'<h3>'+esc(c.desc||'Sem nome')+'</h3><div class="big">'+(ent?'<span style="color:var(--pg)">+</span>':'')+bigNum(c.valor)+'</div>'+stTag(c,d)+'</div>'+
    linhas.map(([a,b])=>'<div class="kv"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('')+
-   (c.cod?'<div class="codebox"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
+   (c.pix?'<div class="fl" style="margin-top:14px">Chave Pix</div><div class="codebox" style="margin-top:0"><code>'+esc(c.pix)+'</code><button type="button" class="btn sm" data-act="copiar-pix">'+SV.copy+'Copiar</button></div>':'')+(c.cod?'<div class="fl" style="margin-top:14px">Código para pagar</div><div class="codebox" style="margin-top:0"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
   $('#sh-f').dataset.id=c.id;
 }
 
@@ -927,6 +935,7 @@ function abrirConta(id,preset){
    (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'<p class="hint" id="f-fat-h" '+(x.forma==='cartao'?'':'hidden')+'>Compra no cartão fica "na fatura" e não soma de novo no total do mês. Para a fatura em si, use a categoria Fatura do cartão.</p></div>')+
    '<div class="fld"><span class="fl">Situação</span>'+radio('st',ent?[['pendente','A receber'],['pago','Já recebida']]:[['pendente','A pagar'],['pago','Já paga']],pago?'pago':'pendente')+
    '<div id="f-pg" '+(pago?'':'hidden')+' style="margin-top:10px">'+(ent?'':'<span class="fl">Quem pagou</span>'+radio('por',[['p1',cfg().p1],['p2',cfg().p2],['pj',cfg().pj]],x.pagoPor||(x.titular==='pj'?'pj':UI.me)))+'<label class="fl" for="f-pgem" style="margin-top:10px">'+(ent?'Recebida em':'Paga em')+'</label><input class="inp" id="f-pgem" type="date" value="'+esc(x.pagoEm||h)+'"></div></div>'+
+   (ent?'':'<div class="fld" id="f-pix-w" '+(x.forma==='pix'?'':'hidden')+'><label for="f-pix">Chave Pix de quem recebe</label><input class="inp" id="f-pix" maxlength="140" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="'+esc(x.pix||'')+'" autocomplete="off"><p class="hint">Fica anotada na conta, com botão de copiar na hora de transferir.</p></div>')+
    (ent?'':'<div class="fld"><label for="f-cod">Código para pagar</label><input class="inp" id="f-cod" maxlength="400" placeholder="Linha digitável do boleto ou Pix copia e cola" value="'+esc(x.cod||'')+'" autocomplete="off"></div>')+
    '<div class="fld"><label for="f-obs">Observação</label><textarea class="inp" id="f-obs" maxlength="300" placeholder="Nº do contrato, lembrete…">'+esc(x.obs||'')+'</textarea></div>'+
    (x.fixaId&&S.fixas[x.fixaId]?'<label class="ck"><input type="checkbox" id="f-upf"> Usar este valor nos próximos meses</label>':'')+
@@ -943,15 +952,15 @@ async function salvarConta(x,novo,tp){
   if(!desc){toast('Dê um nome');$('#f-desc').focus();return}
   if(!(valor>0)){toast('Coloque o valor');$('#f-val').focus();return}
   if(!okData(venc)){toast('Escolha a data');return}
-  const st=rv('st'),base={desc,valor,venc,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':(fv('f-forma')||'pix'),obs:fv('f-obs').trim(),cod:fv('f-cod').trim(),status:st==='pago'?'pago':'pendente'};
+  const st=rv('st'),base={desc,valor,venc,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':(fv('f-forma')||'pix'),obs:fv('f-obs').trim(),cod:fv('f-cod').trim(),pix:fv('f-pix').trim(),status:st==='pago'?'pago':'pendente'};
   if(ent)base.tipo='entrada';
   if(base.status==='pago'){if(!ent)base.pagoPor=rv('por')||UI.me;base.pagoEm=okData(fv('f-pgem'))?fv('f-pgem'):hojeStr()}
-  if(!base.obs)delete base.obs;if(!base.cod)delete base.cod;
+  if(!base.obs)delete base.obs;if(!base.cod)delete base.cod;if(!base.pix||base.forma!=='pix')delete base.pix;
   const upf=!!($('#f-upf')&&$('#f-upf').checked),upg=!!($('#f-upg')&&$('#f-upg').checked);
   fecharFolha();
   if(novo){
     const rep=rv('rep');
-    if(rep==='mensal'){const fid=uid(),m=mesDe(venc);const f={id:fid,desc,valor,dia:+venc.slice(8),cat:base.cat,titular:base.titular,forma:base.forma,ativa:true,desde:m};if(ent)f.tipo='entrada';await gravar('fixas',f);
+    if(rep==='mensal'){const fid=uid(),m=mesDe(venc);const f={id:fid,desc,valor,dia:+venc.slice(8),cat:base.cat,titular:base.titular,forma:base.forma,ativa:true,desde:m};if(base.pix)f.pix=base.pix;if(ent)f.tipo='entrada';await gravar('fixas',f);
       if(base.status==='pago'||base.obs||base.cod)await gravar('contas',{...base,id:'f_'+fid+'_'+m,fixaId:fid,mes:m});toast(ent?'Entrada fixa criada':'Conta fixa criada');}
     else if(rep==='parc'){const n=Math.min(60,Math.max(2,Math.round(+fv('f-parc')||2))),g=uid(),m0=mesDe(venc),dia=+venc.slice(8);
       for(let i=1;i<=n;i++){const mi=addMes(m0,i-1),o={...base,id:g+'-'+i,grupo:g,parcela:i+'/'+n,venc:mi+'-'+pad(Math.min(dia,diasNoMes(mi)))};if(i>1){o.status='pendente';delete o.pagoPor;delete o.pagoEm}await gravar('contas',o)}
@@ -959,7 +968,7 @@ async function salvarConta(x,novo,tp){
     else{await gravar('contas',{...base,id:uid()});toast(ent?'Entrada lançada':'Conta lançada')}
     if(mesDe(venc)!==UI.mes){UI.mes=mesDe(venc);render()}
   }else{
-    const o={...x,...base};delete o.virtual;if(base.status!=='pago'){delete o.pagoPor;delete o.pagoEm}if(!base.obs)delete o.obs;if(!base.cod)delete o.cod;
+    const o={...x,...base};delete o.virtual;if(base.status!=='pago'){delete o.pagoPor;delete o.pagoEm}if(!base.obs)delete o.obs;if(!base.cod)delete o.cod;if(!base.pix)delete o.pix;
     if(x.fixaId&&!o.mes)o.mes=x.mes||mesDe(x.venc);
     await gravar('contas',o);
     if(upf&&x.fixaId&&S.fixas[x.fixaId])await gravar('fixas',{...S.fixas[x.fixaId],valor});
@@ -988,7 +997,7 @@ function abrirFixa(id,tp){
    '<div class="row2"><div class="fld"><label for="f-val">Valor previsto</label><input class="inp money-in" id="f-val" inputmode="decimal" placeholder="0,00" value="'+esc(valorIn(x.valor))+'"></div><div class="fld"><label for="f-dia">'+(ent?'Cai todo dia':'Vence todo dia')+'</label><input class="inp" id="f-dia" type="number" inputmode="numeric" min="1" max="31" value="'+(+x.dia||1)+'"></div></div>'+
    '<div class="fld"><span class="fl">Categoria</span>'+catPick(x.cat,ent?'e':'s')+'</div>'+
    '<div class="fld"><span class="fl">De quem é</span>'+radio('tit',ent?TITS.filter(t=>t!=='casa').map(t=>[t,nomeT(t)]):titOpts(),x.titular)+'</div>'+
-   (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'</div>')+
+   (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'</div><div class="fld" id="f-pix-w" '+(x.forma==='pix'?'':'hidden')+'><label for="f-pix">Chave Pix de quem recebe</label><input class="inp" id="f-pix" maxlength="140" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="'+esc(x.pix||'')+'" autocomplete="off"></div>')+
    '<div class="row2"><div class="fld"><label for="f-desde">Começa em</label><input class="inp" id="f-desde" type="month" value="'+esc(x.desde||UI.mes)+'"></div><div class="fld"><label for="f-ate">Termina em (opcional)</label><input class="inp" id="f-ate" type="month" value="'+esc(x.ate||'')+'"></div></div>'+
    (S.ro?'':'<div class="acts">'+(novo?'':'<button type="button" class="btn danger" data-act="excluir-fixa">Excluir</button>')+'<button type="submit" class="btn prim">Salvar</button></div>');
   abrirFolha(novo?(ent?'Nova entrada fixa':'Nova conta fixa'):(ent?'Editar entrada fixa':'Editar conta fixa'),html,async()=>{
@@ -996,7 +1005,7 @@ function abrirFixa(id,tp){
     if(!desc){toast('Dê um nome');return}if(!(valor>0)){toast('Coloque o valor previsto');return}
     const desde=/^\d{4}-\d{2}$/.test(fv('f-desde'))?fv('f-desde'):UI.mes,ate=/^\d{4}-\d{2}$/.test(fv('f-ate'))?fv('f-ate'):'';
     if(ate&&ate<desde){toast('O fim vem antes do começo');return}
-    const o={...x,id:x.id||uid(),desc,valor,dia,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':fv('f-forma'),desde};if(ate)o.ate=ate;else delete o.ate;
+    const o={...x,id:x.id||uid(),desc,valor,dia,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':fv('f-forma'),desde};if(ate)o.ate=ate;else delete o.ate;const px=fv('f-pix').trim();if(px&&o.forma==='pix')o.pix=px;else delete o.pix;
     fecharFolha();await gravar('fixas',o);toast(novo?'Fixa criada':'Fixa salva');
   });
   $('#sh-f').dataset.fixa=x.id||'';
@@ -1306,6 +1315,7 @@ document.addEventListener('click',e=>{
   if(act==='pagar-det'){const id=$('#sh-f').dataset.id;fecharFolha();alternarPago(id);return}
   if(act==='editar-det'){abrirConta($('#sh-f').dataset.id);return}
   if(act==='copiar-cod'){const c=acharItem($('#sh-f').dataset.id);if(c&&c.cod&&navigator.clipboard)navigator.clipboard.writeText(c.cod).then(()=>toast('Código copiado'),()=>toast('Não deu para copiar aqui'));return}
+  if(act==='copiar-pix'){const c=acharItem($('#sh-f').dataset.id);if(c&&c.pix&&navigator.clipboard)navigator.clipboard.writeText(c.pix).then(()=>toast('Chave Pix copiada'),()=>toast('Não deu para copiar aqui'));return}
   if(act==='excluir-conta'){excluirConta($('#sh-f').dataset.id);return}
   if(act==='excluir-fixa'){const id=$('#sh-f').dataset.fixa;const f=S.fixas[id];if(!f)return;ask('Excluir "'+f.desc+'"? O que já foi pago continua no histórico.','Excluir').then(async y=>{if(!y)return;fecharFolha();await apagar('fixas',id);toast('Fixa excluída',()=>gravar('fixas',f))});return}
   const row=e.target.closest('.row[data-id]');if(row&&(row.closest('#m-lista')||row.closest('#c-body')||row.closest('#b-res'))){if(row.dataset.nc)return;detalhe(row.dataset.id);return}
@@ -1319,7 +1329,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 $('#sh-f').addEventListener('click',e=>{const b=e.target.closest('[data-radio] button');if(!b)return;const g=b.parentNode;for(const x of g.children)x.classList.toggle('on',x===b);
   const n=g.dataset.radio;if(n==='rep')repHint();if(n==='st'){const p=$('#f-pg');if(p)p.hidden=b.dataset.v!=='pago'}
   if(n==='tit'&&b.dataset.v==='pj'){const p=$('#sh-f [data-radio="por"] [data-v="pj"]');if(p)for(const x of p.parentNode.children)x.classList.toggle('on',x===p)}});
-$('#sh-f').addEventListener('change',e=>{if(e.target.id==='f-forma'){const hh=$('#f-fat-h');if(hh)hh.hidden=e.target.value!=='cartao'}});
+$('#sh-f').addEventListener('change',e=>{if(e.target.id==='f-forma'){const hh=$('#f-fat-h');if(hh)hh.hidden=e.target.value!=='cartao';const pw=$('#f-pix-w');if(pw)pw.hidden=e.target.value!=='pix'}});
 $('#sh-f').addEventListener('input',e=>{if(e.target.id==='b-in')buscar(e.target.value)});
 $('#sh-f').addEventListener('submit',e=>{e.preventDefault();if(shOnSubmit)shOnSubmit()});
 $('#sh-x').onclick=fecharFolha;
@@ -1333,11 +1343,11 @@ function ligarDb(db){
   S.db=db;S.mode='db';S.contas={};S.fixas={};S.cfg=null;S.loaded=false;S.stale=false;
   const got={c:false,f:false,g:false};
   const t=setTimeout(()=>{if(!S.loaded){S.stale=true;render()}},10000);
-  const fim=()=>{if(got.c&&got.f&&got.g&&!S.loaded){S.loaded=true;S.stale=false;clearTimeout(t)}else if(S.loaded)S.stale=false;render()};
+  const fim=()=>{if(got.c&&got.f&&got.g&&!S.loaded){S.loaded=true;S.stale=false;clearTimeout(t);setTimeout(reenviar,300)}else if(S.loaded)S.stale=false;render()};
   const err=k=>e=>{got[k]=true;if(e&&(e.code==='revoked'||e.code==='unavailable'))S.stale=true;render()};
-  db.collection('contas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.contas=o;if(!s.metadata.fromCache)got.c=true;fim()},err('c'));
-  db.collection('fixas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.fixas=o;if(!s.metadata.fromCache)got.f=true;fim()},err('f'));
-  db.doc('config/geral').onSnapshot(d=>{S.cfg=d.exists?{...d.data()}:null;if(!d.metadata.fromCache)got.g=true;fim()},err('g'));
+  db.collection('contas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.contas=pendAplicar('contas',o);if(!s.metadata.fromCache)got.c=true;fim()},err('c'));
+  db.collection('fixas').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]={...d.data(),id:d.id};S.fixas=pendAplicar('fixas',o);if(!s.metadata.fromCache)got.f=true;fim()},err('f'));
+  db.doc('config/geral').onSnapshot(d=>{{const pc=pendLer()['config/geral'];S.cfg=pc&&pc.set?{...pc.set}:d.exists?{...d.data()}:null}if(!d.metadata.fromCache)got.g=true;fim()},err('g'));
 }
 function modoLocal(){if(S.mode!=='init')return;S.mode='local';S.loaded=true;loadLocal();render()}
 
@@ -1356,7 +1366,7 @@ function supaDb(sb){
     if(p.eventType==='DELETE'){const o=p.old||{};if(cache[o.col])cache[o.col].delete(o.id)}else{const x=p.new||{};if(cache[x.col])cache[x.col].set(x.id,x.data)}
     if(ready)emit()}).subscribe(st=>{if(st==='SUBSCRIBED')tentar()});
   tentar();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tentar()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tentar();setTimeout(reenviar,1500)}});
   window.addEventListener('online',tentar);
   const erro=e=>Object.assign(new Error(e.message||'erro'),{code:e.code==='42501'||/row-level security|permission/i.test(e.message||'')?'invalid_argument':'unavailable'});
   const split=p=>{const i=p.indexOf('/');return{col:p.slice(0,i),id:p.slice(i+1)}};

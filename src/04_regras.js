@@ -8,7 +8,7 @@ function itensMes(m){
     const id='f_'+f.id+'_'+m;if(S.contas[id])continue;
     const dia=Math.min(+f.dia||1,diasNoMes(m));
     const o={id,virtual:true,fixaId:f.id,mes:m,desc:f.desc,cat:f.cat,titular:f.titular,valor:+f.valor||0,venc:m+'-'+pad(dia),status:'pendente',forma:f.forma,exemplo:!!f.exemplo};
-    if(f.tipo==='entrada')o.tipo='entrada';
+    if(f.tipo==='entrada')o.tipo='entrada';if(f.pix)o.pix=f.pix;
     out.push(o);
   }
   return out.sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:(a.desc||'').localeCompare(b.desc||''));

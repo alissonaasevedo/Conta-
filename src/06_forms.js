@@ -48,7 +48,7 @@ function detalhe(id){
    '<button type="button" class="btn" data-act="editar-det">'+SV.edit+'Editar</button><button type="button" class="btn danger" data-act="excluir-conta">'+SV.trash+(c.fixaId?'Pular o mês':'Excluir')+'</button></div>';
   abrirFolha(ent?'Entrada':'Conta','<div class="det-top">'+tile(c.cat,e==='paga'&&!naFatura(c))+'<h3>'+esc(c.desc||'Sem nome')+'</h3><div class="big">'+(ent?'<span style="color:var(--pg)">+</span>':'')+bigNum(c.valor)+'</div>'+stTag(c,d)+'</div>'+
    linhas.map(([a,b])=>'<div class="kv"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('')+
-   (c.cod?'<div class="codebox"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
+   (c.pix?'<div class="fl" style="margin-top:14px">Chave Pix</div><div class="codebox" style="margin-top:0"><code>'+esc(c.pix)+'</code><button type="button" class="btn sm" data-act="copiar-pix">'+SV.copy+'Copiar</button></div>':'')+(c.cod?'<div class="fl" style="margin-top:14px">Código para pagar</div><div class="codebox" style="margin-top:0"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
   $('#sh-f').dataset.id=c.id;
 }
 
@@ -72,6 +72,7 @@ function abrirConta(id,preset){
    (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'<p class="hint" id="f-fat-h" '+(x.forma==='cartao'?'':'hidden')+'>Compra no cartão fica "na fatura" e não soma de novo no total do mês. Para a fatura em si, use a categoria Fatura do cartão.</p></div>')+
    '<div class="fld"><span class="fl">Situação</span>'+radio('st',ent?[['pendente','A receber'],['pago','Já recebida']]:[['pendente','A pagar'],['pago','Já paga']],pago?'pago':'pendente')+
    '<div id="f-pg" '+(pago?'':'hidden')+' style="margin-top:10px">'+(ent?'':'<span class="fl">Quem pagou</span>'+radio('por',[['p1',cfg().p1],['p2',cfg().p2],['pj',cfg().pj]],x.pagoPor||(x.titular==='pj'?'pj':UI.me)))+'<label class="fl" for="f-pgem" style="margin-top:10px">'+(ent?'Recebida em':'Paga em')+'</label><input class="inp" id="f-pgem" type="date" value="'+esc(x.pagoEm||h)+'"></div></div>'+
+   (ent?'':'<div class="fld" id="f-pix-w" '+(x.forma==='pix'?'':'hidden')+'><label for="f-pix">Chave Pix de quem recebe</label><input class="inp" id="f-pix" maxlength="140" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="'+esc(x.pix||'')+'" autocomplete="off"><p class="hint">Fica anotada na conta, com botão de copiar na hora de transferir.</p></div>')+
    (ent?'':'<div class="fld"><label for="f-cod">Código para pagar</label><input class="inp" id="f-cod" maxlength="400" placeholder="Linha digitável do boleto ou Pix copia e cola" value="'+esc(x.cod||'')+'" autocomplete="off"></div>')+
    '<div class="fld"><label for="f-obs">Observação</label><textarea class="inp" id="f-obs" maxlength="300" placeholder="Nº do contrato, lembrete…">'+esc(x.obs||'')+'</textarea></div>'+
    (x.fixaId&&S.fixas[x.fixaId]?'<label class="ck"><input type="checkbox" id="f-upf"> Usar este valor nos próximos meses</label>':'')+
@@ -88,15 +89,15 @@ async function salvarConta(x,novo,tp){
   if(!desc){toast('Dê um nome');$('#f-desc').focus();return}
   if(!(valor>0)){toast('Coloque o valor');$('#f-val').focus();return}
   if(!okData(venc)){toast('Escolha a data');return}
-  const st=rv('st'),base={desc,valor,venc,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':(fv('f-forma')||'pix'),obs:fv('f-obs').trim(),cod:fv('f-cod').trim(),status:st==='pago'?'pago':'pendente'};
+  const st=rv('st'),base={desc,valor,venc,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':(fv('f-forma')||'pix'),obs:fv('f-obs').trim(),cod:fv('f-cod').trim(),pix:fv('f-pix').trim(),status:st==='pago'?'pago':'pendente'};
   if(ent)base.tipo='entrada';
   if(base.status==='pago'){if(!ent)base.pagoPor=rv('por')||UI.me;base.pagoEm=okData(fv('f-pgem'))?fv('f-pgem'):hojeStr()}
-  if(!base.obs)delete base.obs;if(!base.cod)delete base.cod;
+  if(!base.obs)delete base.obs;if(!base.cod)delete base.cod;if(!base.pix||base.forma!=='pix')delete base.pix;
   const upf=!!($('#f-upf')&&$('#f-upf').checked),upg=!!($('#f-upg')&&$('#f-upg').checked);
   fecharFolha();
   if(novo){
     const rep=rv('rep');
-    if(rep==='mensal'){const fid=uid(),m=mesDe(venc);const f={id:fid,desc,valor,dia:+venc.slice(8),cat:base.cat,titular:base.titular,forma:base.forma,ativa:true,desde:m};if(ent)f.tipo='entrada';await gravar('fixas',f);
+    if(rep==='mensal'){const fid=uid(),m=mesDe(venc);const f={id:fid,desc,valor,dia:+venc.slice(8),cat:base.cat,titular:base.titular,forma:base.forma,ativa:true,desde:m};if(base.pix)f.pix=base.pix;if(ent)f.tipo='entrada';await gravar('fixas',f);
       if(base.status==='pago'||base.obs||base.cod)await gravar('contas',{...base,id:'f_'+fid+'_'+m,fixaId:fid,mes:m});toast(ent?'Entrada fixa criada':'Conta fixa criada');}
     else if(rep==='parc'){const n=Math.min(60,Math.max(2,Math.round(+fv('f-parc')||2))),g=uid(),m0=mesDe(venc),dia=+venc.slice(8);
       for(let i=1;i<=n;i++){const mi=addMes(m0,i-1),o={...base,id:g+'-'+i,grupo:g,parcela:i+'/'+n,venc:mi+'-'+pad(Math.min(dia,diasNoMes(mi)))};if(i>1){o.status='pendente';delete o.pagoPor;delete o.pagoEm}await gravar('contas',o)}
@@ -104,7 +105,7 @@ async function salvarConta(x,novo,tp){
     else{await gravar('contas',{...base,id:uid()});toast(ent?'Entrada lançada':'Conta lançada')}
     if(mesDe(venc)!==UI.mes){UI.mes=mesDe(venc);render()}
   }else{
-    const o={...x,...base};delete o.virtual;if(base.status!=='pago'){delete o.pagoPor;delete o.pagoEm}if(!base.obs)delete o.obs;if(!base.cod)delete o.cod;
+    const o={...x,...base};delete o.virtual;if(base.status!=='pago'){delete o.pagoPor;delete o.pagoEm}if(!base.obs)delete o.obs;if(!base.cod)delete o.cod;if(!base.pix)delete o.pix;
     if(x.fixaId&&!o.mes)o.mes=x.mes||mesDe(x.venc);
     await gravar('contas',o);
     if(upf&&x.fixaId&&S.fixas[x.fixaId])await gravar('fixas',{...S.fixas[x.fixaId],valor});
@@ -133,7 +134,7 @@ function abrirFixa(id,tp){
    '<div class="row2"><div class="fld"><label for="f-val">Valor previsto</label><input class="inp money-in" id="f-val" inputmode="decimal" placeholder="0,00" value="'+esc(valorIn(x.valor))+'"></div><div class="fld"><label for="f-dia">'+(ent?'Cai todo dia':'Vence todo dia')+'</label><input class="inp" id="f-dia" type="number" inputmode="numeric" min="1" max="31" value="'+(+x.dia||1)+'"></div></div>'+
    '<div class="fld"><span class="fl">Categoria</span>'+catPick(x.cat,ent?'e':'s')+'</div>'+
    '<div class="fld"><span class="fl">De quem é</span>'+radio('tit',ent?TITS.filter(t=>t!=='casa').map(t=>[t,nomeT(t)]):titOpts(),x.titular)+'</div>'+
-   (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'</div>')+
+   (ent?'':'<div class="fld"><label for="f-forma">Como paga</label>'+formaSel(x.forma)+'</div><div class="fld" id="f-pix-w" '+(x.forma==='pix'?'':'hidden')+'><label for="f-pix">Chave Pix de quem recebe</label><input class="inp" id="f-pix" maxlength="140" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="'+esc(x.pix||'')+'" autocomplete="off"></div>')+
    '<div class="row2"><div class="fld"><label for="f-desde">Começa em</label><input class="inp" id="f-desde" type="month" value="'+esc(x.desde||UI.mes)+'"></div><div class="fld"><label for="f-ate">Termina em (opcional)</label><input class="inp" id="f-ate" type="month" value="'+esc(x.ate||'')+'"></div></div>'+
    (S.ro?'':'<div class="acts">'+(novo?'':'<button type="button" class="btn danger" data-act="excluir-fixa">Excluir</button>')+'<button type="submit" class="btn prim">Salvar</button></div>');
   abrirFolha(novo?(ent?'Nova entrada fixa':'Nova conta fixa'):(ent?'Editar entrada fixa':'Editar conta fixa'),html,async()=>{
@@ -141,7 +142,7 @@ function abrirFixa(id,tp){
     if(!desc){toast('Dê um nome');return}if(!(valor>0)){toast('Coloque o valor previsto');return}
     const desde=/^\d{4}-\d{2}$/.test(fv('f-desde'))?fv('f-desde'):UI.mes,ate=/^\d{4}-\d{2}$/.test(fv('f-ate'))?fv('f-ate'):'';
     if(ate&&ate<desde){toast('O fim vem antes do começo');return}
-    const o={...x,id:x.id||uid(),desc,valor,dia,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':fv('f-forma'),desde};if(ate)o.ate=ate;else delete o.ate;
+    const o={...x,id:x.id||uid(),desc,valor,dia,cat:rv('cat')||(ent?'outrosE':'outros'),titular:rv('tit')||(ent?UI.me:'casa'),forma:ent?'transf':fv('f-forma'),desde};if(ate)o.ate=ate;else delete o.ate;const px=fv('f-pix').trim();if(px&&o.forma==='pix')o.pix=px;else delete o.pix;
     fecharFolha();await gravar('fixas',o);toast(novo?'Fixa criada':'Fixa salva');
   });
   $('#sh-f').dataset.fixa=x.id||'';

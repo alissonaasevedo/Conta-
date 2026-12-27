@@ -115,6 +115,7 @@ document.addEventListener('click',e=>{
   if(act==='pagar-det'){const id=$('#sh-f').dataset.id;fecharFolha();alternarPago(id);return}
   if(act==='editar-det'){abrirConta($('#sh-f').dataset.id);return}
   if(act==='copiar-cod'){const c=acharItem($('#sh-f').dataset.id);if(c&&c.cod&&navigator.clipboard)navigator.clipboard.writeText(c.cod).then(()=>toast('Código copiado'),()=>toast('Não deu para copiar aqui'));return}
+  if(act==='copiar-pix'){const c=acharItem($('#sh-f').dataset.id);if(c&&c.pix&&navigator.clipboard)navigator.clipboard.writeText(c.pix).then(()=>toast('Chave Pix copiada'),()=>toast('Não deu para copiar aqui'));return}
   if(act==='excluir-conta'){excluirConta($('#sh-f').dataset.id);return}
   if(act==='excluir-fixa'){const id=$('#sh-f').dataset.fixa;const f=S.fixas[id];if(!f)return;ask('Excluir "'+f.desc+'"? O que já foi pago continua no histórico.','Excluir').then(async y=>{if(!y)return;fecharFolha();await apagar('fixas',id);toast('Fixa excluída',()=>gravar('fixas',f))});return}
   const row=e.target.closest('.row[data-id]');if(row&&(row.closest('#m-lista')||row.closest('#c-body')||row.closest('#b-res'))){if(row.dataset.nc)return;detalhe(row.dataset.id);return}
@@ -128,7 +129,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 $('#sh-f').addEventListener('click',e=>{const b=e.target.closest('[data-radio] button');if(!b)return;const g=b.parentNode;for(const x of g.children)x.classList.toggle('on',x===b);
   const n=g.dataset.radio;if(n==='rep')repHint();if(n==='st'){const p=$('#f-pg');if(p)p.hidden=b.dataset.v!=='pago'}
   if(n==='tit'&&b.dataset.v==='pj'){const p=$('#sh-f [data-radio="por"] [data-v="pj"]');if(p)for(const x of p.parentNode.children)x.classList.toggle('on',x===p)}});
-$('#sh-f').addEventListener('change',e=>{if(e.target.id==='f-forma'){const hh=$('#f-fat-h');if(hh)hh.hidden=e.target.value!=='cartao'}});
+$('#sh-f').addEventListener('change',e=>{if(e.target.id==='f-forma'){const hh=$('#f-fat-h');if(hh)hh.hidden=e.target.value!=='cartao';const pw=$('#f-pix-w');if(pw)pw.hidden=e.target.value!=='pix'}});
 $('#sh-f').addEventListener('input',e=>{if(e.target.id==='b-in')buscar(e.target.value)});
 $('#sh-f').addEventListener('submit',e=>{e.preventDefault();if(shOnSubmit)shOnSubmit()});
 $('#sh-x').onclick=fecharFolha;
