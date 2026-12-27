@@ -178,6 +178,7 @@ function buscar(q){
 
 /* planilha e agenda */
 function baixar(nome,tipo,txt){
+  if(S.backend==='claude'){if(navigator.clipboard)navigator.clipboard.writeText(txt.replace(/^\ufeff/,'')).then(()=>toast('Nesta página não dá para baixar arquivos; copiei o conteúdo'),()=>toast('Não deu para baixar aqui'));return}
   try{const b=new Blob([txt],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000);toast('Arquivo '+nome+' pronto')}
   catch(e){toast('Não deu para baixar aqui')}
 }

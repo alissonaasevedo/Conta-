@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Contaê! · contas da casa</title>
+<meta name="claude:search" content="App de contas da casa para um casal: o que vence no mês, o que já foi pago, entradas, sobra prevista e o acerto entre os dois. Lança contas escrevendo uma frase, marca como paga com um toque e mostra resumo com gráficos. Visual de app de banco digital, com cabeçalho violeta e cartão escuro de carteira.">
 <meta name="theme-color" content="#5A2DBF">
 <meta name="description" content="As contas da casa, do casal e da clínica num lugar só.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1017,6 +1018,7 @@ function buscar(q){
 
 /* planilha e agenda */
 function baixar(nome,tipo,txt){
+  if(S.backend==='claude'){if(navigator.clipboard)navigator.clipboard.writeText(txt.replace(/^\ufeff/,'')).then(()=>toast('Nesta página não dá para baixar arquivos; copiei o conteúdo'),()=>toast('Não deu para baixar aqui'));return}
   try{const b=new Blob([txt],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000);toast('Arquivo '+nome+' pronto')}
   catch(e){toast('Não deu para baixar aqui')}
 }

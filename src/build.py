@@ -4,7 +4,7 @@ R=lambda f:open(os.path.join(D,f)).read()
 js=''.join(R(f) for f in ['01_util.js','02_core.js','03_grava.js','04_regras.js','05_render.js','06_forms.js','07_ex.js','08_parser.js','09_events.js','11_store.js','12_init.js'])
 def page(pwa):
     return ('<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-     '<title>Contaê! · contas da casa</title>\n<meta name="theme-color" content="#5A2DBF">\n<meta name="description" content="As contas da casa, do casal e da clínica num lugar só.">\n'
+     '<title>Contaê! · contas da casa</title>\n<meta name="claude:search" content="App de contas da casa para um casal: o que vence no mês, o que já foi pago, entradas, sobra prevista e o acerto entre os dois. Lança contas escrevendo uma frase, marca como paga com um toque e mostra resumo com gráficos. Visual de app de banco digital, com cabeçalho violeta e cartão escuro de carteira.">\n<meta name="theme-color" content="#5A2DBF">\n<meta name="description" content="As contas da casa, do casal e da clínica num lugar só.">\n'
      +pwa+'\n<style>\n'+R('style.css')+'</style>\n</head>\n'+R('body.html')+'<script>\n{\n'+js+'\n}\n</script>\n</body>\n</html>\n')
 PWA='''<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
