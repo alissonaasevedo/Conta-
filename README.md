@@ -4,13 +4,13 @@ App do casal para as contas da casa, de cada um e da Clínica Santhé: o que ven
 
 ## Versão 4 · visual novo
 
-Inspirado no jeito dos apps de banco digital, sem copiar marca, logo ou ícones de nenhum deles:
+Escuro e sóbrio, com detalhes dourados, no jeito dos apps de investimento, sem copiar marca, logo ou ícones de nenhum deles:
 
-- **Cabeçalho de cor sólida** com saudação, o olho para esconder todos os valores, busca e ajustes pelo círculo com as iniciais.
-- **Início em seções** separadas por linhas finas: quanto falta pagar no mês, atalhos redondos (Lançar, Falar, Vencidas, A pagar, Fixas, Casal, Resumo, Buscar), a próxima conta com o botão "Paguei", as entradas do mês, o cartão de crédito, os avisos em carrossel e a lista de contas.
+- **Cabeçalho** com saudação, o olho para esconder todos os valores, busca e ajustes pelo círculo com as iniciais.
+- **Início em cartões**: quanto falta pagar no mês, atalhos redondos (Lançar, Falar, Vencidas, A pagar, Fixas, Casal, Resumo, Buscar), a próxima conta com o botão "Paguei", as entradas do mês, o cartão de crédito, os avisos em carrossel e a lista de contas.
 - **Resumo** com um cartão escuro de carteira (total do mês, pago, a pagar, entradas e sobra), rosca por categoria, orçamento por categoria, os últimos 6 meses e entradas contra contas.
-- **Três paletas** em Ajustes: Violeta (padrão), Grafite e ouro, e Oceano, cada uma com tema claro, escuro ou automático.
-- **Cores seguras para daltônicos** em todas: pago é azul, a pagar e vencida são laranja, e cada estado vem sempre com símbolo e palavra (✓ paga, relógio a pagar, triângulo vencida).
+- **Três paletas** em Ajustes: Grafite e ouro (padrão, escura), Violeta e Oceano, cada uma com tema claro, escuro ou automático.
+- **Cores seguras para daltônicos** em todas: pago é azul, vencida é laranja, e cada estado vem sempre com símbolo e palavra (✓ paga, relógio a pagar, triângulo vencida).
 
 ## O que o app faz
 

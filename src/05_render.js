@@ -1,7 +1,7 @@
 
 /* ── render ── */
-const PALETAS=[['violeta','Violeta','Cabeçalho violeta, corpo claro e limpo',['#5A2DBF','#1F5FD1','#E69F00','#F2F0F6']],
- ['grafite','Grafite e ouro','Preto elegante com detalhes dourados',['#111113','#F2B705','#1F5FD1','#E69F00']],
+const PALETAS=[['grafite','Grafite e ouro','Escuro e sóbrio, com detalhes dourados',['#0B0B0D','#E2B44B','#7EB0FF','#FF8A3D']],
+ ['violeta','Violeta','Cabeçalho violeta, corpo claro e limpo',['#5A2DBF','#1F5FD1','#E69F00','#F2F0F6']],
  ['oceano','Oceano','Azul-petróleo, sóbrio',['#0B4F7A','#8CC8EE','#1F5FD1','#E69F00']]];
 const cap=t=>String(t).charAt(0).toUpperCase()+String(t).slice(1);
 const bigNum=v=>{const n=+v||0,s=Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});return '<span class="money">'+(n<0?'−':'')+'<span class="cif">R$</span>'+s+'</span>'};
@@ -210,7 +210,7 @@ function rAjustes(){
   el.innerHTML=conta+
   '<div class="set"><h3>Quem está usando este aparelho</h3><div class="segs" id="a-me">'+['p1','p2'].map(p=>'<button type="button" data-v="'+p+'" class="'+(UI.me===p?'on':'')+'">'+esc(c0[p])+'</button>').join('')+'</div><p class="hint">Quando você marca uma conta como paga, ela fica no nome de quem está usando.</p></div>'+
   '<div class="set"><h3>Aparência</h3><div class="segs" id="a-tema">'+[['auto','Automática'],['light','Clara'],['dark','Escura']].map(([v,n])=>'<button type="button" data-v="'+v+'" class="'+(UI.tema===v?'on':'')+'">'+n+'</button>').join('')+'</div>'+
-  '<div class="fl" style="margin:16px 0 8px">Cores</div><div class="pal-grid" id="a-pal">'+PALETAS.map(([id,n,d,c])=>'<button type="button" class="pal'+(UI.paleta===id?' on':'')+'" data-v="'+id+'" aria-pressed="'+(UI.paleta===id)+'"><span class="pal-sw">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span><b>'+n+'</b><small>'+d+'</small></span></button>').join('')+'</div><p class="hint">Em todas, pago é azul e a pagar é laranja, sempre com símbolo e palavra.</p></div>'+
+  '<div class="fl" style="margin:16px 0 8px">Cores</div><div class="pal-grid" id="a-pal">'+PALETAS.map(([id,n,d,c])=>'<button type="button" class="pal'+(UI.paleta===id?' on':'')+'" data-v="'+id+'" aria-pressed="'+(UI.paleta===id)+'"><span class="pal-sw">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span><b>'+n+'</b><small>'+d+'</small></span></button>').join('')+'</div><p class="hint">Em todas, pago é azul e vencida é laranja, sempre com símbolo e palavra.</p></div>'+
   '<div class="set"><h3>Nomes e divisão</h3><div class="fld"><label for="a-p1">Você</label><input class="inp" id="a-p1" value="'+esc(c0.p1)+'"></div><div class="fld"><label for="a-p2">Sua esposa</label><input class="inp" id="a-p2" value="'+esc(c0.p2)+'"></div><div class="fld"><label for="a-pj">Empresa</label><input class="inp" id="a-pj" value="'+esc(c0.pj)+'"></div>'+
   '<div class="fld" style="margin-bottom:0"><label for="a-div">Quanto '+esc(c0.p1)+' paga das contas da Casa (%)</label><input class="inp" id="a-div" type="number" inputmode="numeric" min="0" max="100" value="'+(+c0.divisao)+'"><p class="hint">Usado no acerto, na aba Casal.</p></div></div>'+
   '<div class="set"><h3>Orçamento por mês</h3><p class="hint" style="margin:-4px 0 12px">Deixe em branco o que não quer controlar.</p><div class="orcg"><span><b>Teto do mês (total)</b></span><input class="inp" data-orc="meta" inputmode="decimal" placeholder="R$" aria-label="Teto do mês" value="'+esc(valorIn(c0.meta))+'">'+

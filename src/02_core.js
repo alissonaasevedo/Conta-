@@ -51,14 +51,14 @@ const SV={
 
 /* ── estado ── */
 const S={mode:'init',backend:'',db:null,contas:{},fixas:{},cfg:null,loaded:false,stale:false,ro:false,sb:null,user:null};
-const UI={mes:mesDe(hojeStr()),view:'mes',fSt:'todas',fTit:'todos',dia:null,oculto:false,me:'p1',tema:'auto',paleta:'violeta'};
-try{const u=JSON.parse(localStorage.getItem('contae.ui')||'{}');if(u.me)UI.me=u.me;UI.oculto=!!u.oculto;if(u.tema)UI.tema=u.tema;if(u.paleta&&['violeta','grafite','oceano'].includes(u.paleta))UI.paleta=u.paleta}catch(e){}
-const saveUI=()=>{try{localStorage.setItem('contae.ui',JSON.stringify({me:UI.me,oculto:UI.oculto,tema:UI.tema,paleta:UI.paleta}))}catch(e){}};
+const UI={mes:mesDe(hojeStr()),view:'mes',fSt:'todas',fTit:'todos',dia:null,oculto:false,me:'p1',tema:'dark',paleta:'grafite'};
+try{const u=JSON.parse(localStorage.getItem('contae.ui4')||'{}');if(u.me)UI.me=u.me;UI.oculto=!!u.oculto;if(u.tema)UI.tema=u.tema;if(u.paleta&&['violeta','grafite','oceano'].includes(u.paleta))UI.paleta=u.paleta}catch(e){}
+const saveUI=()=>{try{localStorage.setItem('contae.ui4',JSON.stringify({me:UI.me,oculto:UI.oculto,tema:UI.tema,paleta:UI.paleta}))}catch(e){}};
 const aplicarTema=()=>{const r=document.documentElement;if(UI.tema==='auto')delete r.dataset.theme;else r.dataset.theme=UI.tema;r.dataset.paleta=UI.paleta;
-  requestAnimationFrame(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--hd').trim()||'#5A2DBF'})};
+  requestAnimationFrame(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--hd').trim()||'#0B0B0D'})};
 aplicarTema();
 
-const CFG0={p1:'Alisson',p2:'Esposa',pj:'Clínica Santhé',divisao:50,orc:{},meta:0};
+const CFG0={p1:'Alisson',p2:'Rafaela',pj:'Clínica Santhé',divisao:50,orc:{},meta:0};
 const cfg=()=>({...CFG0,...(S.cfg||{}),orc:{...((S.cfg&&S.cfg.orc)||{})}});
 const nomeT=t=>t==='casa'?'Casa':(cfg()[t]||t);
 const LK='contae.v1';
