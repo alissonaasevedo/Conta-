@@ -7,7 +7,8 @@ def page(pwa):
      '<title>Contaê! · contas da casa</title>\n<meta name="claude:search" content="App de contas da casa para um casal: o que vence no mês, o que já foi pago, entradas, sobra prevista e o acerto entre os dois. Lança contas escrevendo uma frase, marca como paga com um toque e mostra resumo com gráficos. Visual escuro e sóbrio de app de investimentos, com detalhes dourados e cartão de carteira.">\n<meta name="theme-color" content="#0B0B0D">\n<meta name="description" content="As contas da casa, do casal e da clínica num lugar só.">\n'
      +pwa+'\n<style>\n'+R('style.css')+'</style>\n</head>\n'+R('body.html')+'<script>\n{\n'+js+'\n}\n</script>\n</body>\n</html>\n')
 PWA='''<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +18,7 @@ PWA='''<link rel="manifest" href="manifest.webmanifest">
 out=sys.argv[1]
 os.makedirs(out+'/repo',exist_ok=True);os.makedirs(out+'/art',exist_ok=True)
 open(out+'/repo/index.html','w').write(page(PWA))
-open(out+'/art/index.html','w').write(page('<link rel="icon" href="icons/icon-192.png">'))
+open(out+'/art/index.html','w').write(page('<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">'))
 for d in ('repo','art'):
     for sub in ('fonts','icons'):
         shutil.copytree(os.path.join(D,'..',sub),out+'/'+d+'/'+sub,dirs_exist_ok=True)
