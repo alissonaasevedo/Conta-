@@ -58,8 +58,8 @@
 <div class="login" id="login"><div class="bx">
   <img class="lg-ico" src="icons/icon-192.png" alt="" width="68" height="68">
   <h1>Contaê!</h1>
-  <p>As contas da casa, do casal e da clínica num lugar só. Entre com o seu e-mail.</p>
-  <form id="lg-f"><div class="fld"><label for="lg-mail">E-mail</label><input class="inp" id="lg-mail" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></div><button class="btn" type="submit" id="lg-go">Receber código de acesso</button></form>
-  <form id="lg-c" hidden><div class="fld"><label for="lg-cod">Código recebido por e-mail</label><input class="inp" id="lg-cod" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos" maxlength="10"></div><button class="btn" type="submit">Entrar</button><button class="btn gh" type="button" id="lg-back">Usar outro e-mail</button></form>
+  <p>As contas da casa, do casal e da clínica num lugar só. Entre com o seu e-mail e a sua senha. No primeiro acesso, escolha uma senha.</p>
+  <form id="lg-f"><div class="fld"><label for="lg-mail">E-mail</label><input class="inp" id="lg-mail" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></div><div class="fld"><label for="lg-pw">Senha</label><input class="inp" id="lg-pw" type="password" autocomplete="current-password" placeholder="sua senha"></div><button class="btn" type="submit" id="lg-go">Entrar</button><button class="btn gh" type="button" id="lg-novo">Primeiro acesso: criar senha</button><button class="btn gh" type="button" id="lg-link">Receber link de acesso por e-mail</button><button class="btn gh" type="button" id="lg-esq">Esqueci a senha</button></form>
+  <form id="lg-n" hidden><div class="fld"><label for="lg-np">Senha nova</label><input class="inp" id="lg-np" type="password" autocomplete="new-password" placeholder="pelo menos 8 caracteres"></div><div class="fld"><label for="lg-np2">Repita a senha</label><input class="inp" id="lg-np2" type="password" autocomplete="new-password"></div><button class="btn" type="submit">Salvar senha e entrar</button></form>
   <div class="msg" id="lg-msg"></div>
 </div></div>

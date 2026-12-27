@@ -64,9 +64,9 @@ const VIEWS=['mes','resumo','casal','fixas','ajustes'];
 function irView(v){if(v==='radar')v='resumo';if(!VIEWS.includes(v))v='mes';UI.view=v;
   for(const s of document.querySelectorAll('main section'))s.classList.toggle('on',s.id==='v-'+v);
   for(const b of document.querySelectorAll('nav.tabs button[data-v]')){b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-current',b.dataset.v===v?'page':'false')}
-  if(location.hash!=='#'+v)try{history.replaceState(null,'','#'+v)}catch(e){}
+  if(location.hash!=='#'+v&&!/access_token|refresh_token|error_description|type=/.test(location.hash))try{history.replaceState(null,'','#'+v)}catch(e){}
   window.scrollTo(0,0);render()}
-window.addEventListener('hashchange',()=>irView(location.hash.slice(1)));
+window.addEventListener('hashchange',()=>{if(!/access_token|error_description/.test(location.hash))irView(location.hash.slice(1))});
 const mudaMes=k=>{UI.mes=k?addMes(UI.mes,k):mesDe(hojeStr());UI.dia=null;render()};
 $('#ant').onclick=()=>mudaMes(-1);$('#prox').onclick=()=>mudaMes(1);$('#hoje').onclick=()=>mudaMes(0);
 function abrirLancar(voz){if(S.ro)return;if(UI.view==='fixas'){abrirFixa();return}$('#scrim').classList.add('on');$('#sheet-l').classList.add('on');if(!voz)setTimeout(()=>$('#cmd-in').focus(),280)}

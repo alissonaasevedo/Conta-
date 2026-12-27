@@ -37,7 +37,7 @@ Escuro e sóbrio, com detalhes dourados, no jeito dos apps de investimento, sem 
 
 ### 1. Banco de dados (Supabase)
 1. Em **SQL Editor > New query**, cole o conteúdo de `supabase/schema.sql`, troque os dois e-mails no fim (o seu como `p1`, o da sua esposa como `p2`) e clique em **Run**.
-2. Em **Authentication > Emails > Templates**, nos modelos **Magic Link** e **Confirm signup**, acrescente uma linha com `Seu código: {{ .Token }}`. Assim dá para entrar digitando o código, o que ajuda quando o app está instalado na tela inicial do iPhone.
+2. Em **Authentication > URL Configuration**, coloque o endereço do app em **Site URL** e em **Redirect URLs**. Os modelos de e-mail padrão servem: o app entra com senha ou pelo link.
 
 O banco guarda tudo na tabela `docs`: contas, entradas e acertos ficam em `contas`, as fixas em `fixas` e os ajustes em `config`. A versão 4 não precisa de mudança no banco.
 
@@ -49,7 +49,7 @@ O banco guarda tudo na tabela `docs`: contas, entradas e acertos ficam em `conta
 2. No Supabase, em **Authentication > URL Configuration**, coloque o endereço que a Vercel deu em **Site URL** e em **Redirect URLs**.
 
 ### 4. Usar
-Abra o endereço no celular, digite seu e-mail e entre pelo link ou pelo código. No iPhone, **Compartilhar > Adicionar à Tela de Início**. Sua esposa faz o mesmo com o e-mail dela.
+Abra o endereço no celular. No primeiro acesso, digite seu e-mail e uma senha e toque em **Primeiro acesso: criar senha**; confirme pelo link que chega no e-mail e depois entre com e-mail e senha. Também dá para entrar só pelo link do e-mail. No iPhone, **Compartilhar > Adicionar à Tela de Início**. Sua esposa faz o mesmo com o e-mail dela.
 
 ## Bom saber
 - Só os e-mails da tabela `membros` conseguem ler ou mudar as contas.

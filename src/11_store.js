@@ -39,18 +39,33 @@ function supaDb(sb){
   };
 }
 function msgLogin(t){$('#lg-msg').textContent=t||''}
-function mostrarLogin(msg){$('#login').classList.add('on');$('#lg-f').hidden=false;$('#lg-c').hidden=true;msgLogin(msg)}
-let lgMail='';
-$('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;lgMail=$('#lg-mail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(lgMail)){msgLogin('Confira o e-mail.');return}
-  $('#lg-go').disabled=true;msgLogin('Enviando…');
-  const{error}=await S.sb.auth.signInWithOtp({email:lgMail,options:{emailRedirectTo:location.origin+location.pathname}});
-  $('#lg-go').disabled=false;
-  if(error){msgLogin(/rate|limit|seconds/i.test(error.message)?'Espere um minuto e tente de novo.':'Não deu para enviar agora. Tente de novo.');return}
-  $('#lg-f').hidden=true;$('#lg-c').hidden=false;msgLogin('Mandamos um e-mail para '+lgMail+'. Toque no link dele neste aparelho, ou digite aqui o código que veio junto.');$('#lg-cod').focus()});
-$('#lg-c').addEventListener('submit',async e=>{e.preventDefault();const token=$('#lg-cod').value.replace(/\D/g,'');if(token.length<6){msgLogin('O código tem 6 dígitos.');return}
-  msgLogin('Conferindo…');const{data,error}=await S.sb.auth.verifyOtp({email:lgMail,token,type:'email'});
-  if(error||!data.session){msgLogin('Código errado ou vencido. Peça outro.');return}entrou(data.session)});
-$('#lg-back').onclick=()=>mostrarLogin('');
+function mostrarLogin(msg,modo){$('#login').classList.add('on');$('#lg-f').hidden=modo==='nova';$('#lg-n').hidden=modo!=='nova';msgLogin(msg)}
+const lgMailOk=()=>{const m=$('#lg-mail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(m)){msgLogin('Confira o e-mail.');$('#lg-mail').focus();return''}return m};
+const volta=()=>location.origin+location.pathname;
+const ocupado=v=>{for(const b of document.querySelectorAll('#lg-f button'))b.disabled=v};
+$('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
+  if(!pw){msgLogin('Digite a senha. No primeiro acesso, toque em "Primeiro acesso: criar senha".');$('#lg-pw').focus();return}
+  ocupado(true);msgLogin('Entrando…');const{data,error}=await S.sb.auth.signInWithPassword({email:m,password:pw});ocupado(false);
+  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. No primeiro acesso, toque em "Primeiro acesso: criar senha".');return}
+  entrou(data.session)});
+$('#lg-novo').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
+  if(pw.length<8){msgLogin('Escolha uma senha com pelo menos 8 caracteres no campo Senha e toque de novo.');$('#lg-pw').focus();return}
+  ocupado(true);msgLogin('Criando…');const{data,error}=await S.sb.auth.signUp({email:m,password:pw,options:{emailRedirectTo:volta()}});ocupado(false);
+  if(error){msgLogin(/rate|limit|seconds/i.test(error.message)?'O envio de e-mails está no limite. Tente de novo daqui a pouco.':/weak|short|characters/i.test(error.message)?'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.':'Não deu para criar agora. Tente de novo.');return}
+  if(data.session){entrou(data.session);return}
+  if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){msgLogin('Esse e-mail já tem senha. Toque em Entrar, ou em "Esqueci a senha".');return}
+  msgLogin('Pronto. Mandamos um e-mail de confirmação para '+m+'. Toque no link uma vez e depois entre aqui com o e-mail e a senha.')};
+$('#lg-link').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;ocupado(true);msgLogin('Enviando…');
+  const{error}=await S.sb.auth.signInWithOtp({email:m,options:{emailRedirectTo:volta()}});ocupado(false);
+  msgLogin(error?(/rate|limit|seconds/i.test(error.message)?'O envio de e-mails está no limite. Tente de novo daqui a pouco.':'Não deu para enviar agora. Tente de novo.'):'Mandamos um link para '+m+'. Abra o e-mail neste aparelho e toque no link. Com o app na tela de início do iPhone, prefira entrar com senha.')};
+$('#lg-esq').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;ocupado(true);msgLogin('Enviando…');
+  const{error}=await S.sb.auth.resetPasswordForEmail(m,{redirectTo:volta()});ocupado(false);
+  msgLogin(error?'Não deu para enviar agora. Tente de novo daqui a pouco.':'Mandamos um link para '+m+'. Toque nele para escolher uma senha nova.')};
+$('#lg-n').addEventListener('submit',async e=>{e.preventDefault();const a=$('#lg-np').value,b=$('#lg-np2').value;
+  if(a.length<8){msgLogin('Use pelo menos 8 caracteres.');return}if(a!==b){msgLogin('As duas senhas não são iguais.');return}
+  msgLogin('Salvando…');const{data,error}=await S.sb.auth.updateUser({password:a});
+  if(error){msgLogin('Não deu para salvar a senha. Peça outro link em "Esqueci a senha".');return}
+  S.recup=false;$('#lg-np').value='';$('#lg-np2').value='';const{data:{session}}=await S.sb.auth.getSession();if(session)entrou(session);else mostrarLogin('Senha nova salva. Entre com ela.')});
 async function entrou(session){
   if(S.user)return;S.user=session.user;$('#login').classList.remove('on');
   const{data:papel,error}=await S.sb.rpc('meu_papel');
@@ -60,10 +75,11 @@ async function entrou(session){
 }
 async function sair(){if(!S.sb)return;if(!await ask('Sair deste aparelho? As contas continuam guardadas.','Sair'))return;await S.sb.auth.signOut();location.reload()}
 async function iniciarSupa(conf){
+  S.recup=/type=recovery/.test(location.hash);
   S.backend='supa';
   let mod;try{mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')}catch(e){S.mode='init';modoLocal();toast('Não deu para conectar ao banco. Mostrando só este aparelho.');return}
-  const sb=mod.createClient(conf.url,conf.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});S.sb=sb;
-  sb.auth.onAuthStateChange((ev,s)=>{if(s&&!S.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))entrou(s)});
+  const sb=mod.createClient(conf.url,conf.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});S.sb=sb;
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||S.recup){S.recup=true;mostrarLogin('Escolha a senha nova.','nova');return}if(s&&!S.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))entrou(s)});
   const{data:{session}}=await sb.auth.getSession();
-  if(session)entrou(session);else mostrarLogin('');
+  if(S.recup)mostrarLogin('Escolha a senha nova.','nova');else if(session)entrou(session);else mostrarLogin('');
 }

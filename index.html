@@ -460,9 +460,9 @@ main section.on{display:block}
 <div class="login" id="login"><div class="bx">
   <img class="lg-ico" src="icons/icon-192.png" alt="" width="68" height="68">
   <h1>Contaê!</h1>
-  <p>As contas da casa, do casal e da clínica num lugar só. Entre com o seu e-mail.</p>
-  <form id="lg-f"><div class="fld"><label for="lg-mail">E-mail</label><input class="inp" id="lg-mail" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></div><button class="btn" type="submit" id="lg-go">Receber código de acesso</button></form>
-  <form id="lg-c" hidden><div class="fld"><label for="lg-cod">Código recebido por e-mail</label><input class="inp" id="lg-cod" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos" maxlength="10"></div><button class="btn" type="submit">Entrar</button><button class="btn gh" type="button" id="lg-back">Usar outro e-mail</button></form>
+  <p>As contas da casa, do casal e da clínica num lugar só. Entre com o seu e-mail e a sua senha. No primeiro acesso, escolha uma senha.</p>
+  <form id="lg-f"><div class="fld"><label for="lg-mail">E-mail</label><input class="inp" id="lg-mail" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></div><div class="fld"><label for="lg-pw">Senha</label><input class="inp" id="lg-pw" type="password" autocomplete="current-password" placeholder="sua senha"></div><button class="btn" type="submit" id="lg-go">Entrar</button><button class="btn gh" type="button" id="lg-novo">Primeiro acesso: criar senha</button><button class="btn gh" type="button" id="lg-link">Receber link de acesso por e-mail</button><button class="btn gh" type="button" id="lg-esq">Esqueci a senha</button></form>
+  <form id="lg-n" hidden><div class="fld"><label for="lg-np">Senha nova</label><input class="inp" id="lg-np" type="password" autocomplete="new-password" placeholder="pelo menos 8 caracteres"></div><div class="fld"><label for="lg-np2">Repita a senha</label><input class="inp" id="lg-np2" type="password" autocomplete="new-password"></div><button class="btn" type="submit">Salvar senha e entrar</button></form>
   <div class="msg" id="lg-msg"></div>
 </div></div>
 <script>
@@ -1255,9 +1255,9 @@ const VIEWS=['mes','resumo','casal','fixas','ajustes'];
 function irView(v){if(v==='radar')v='resumo';if(!VIEWS.includes(v))v='mes';UI.view=v;
   for(const s of document.querySelectorAll('main section'))s.classList.toggle('on',s.id==='v-'+v);
   for(const b of document.querySelectorAll('nav.tabs button[data-v]')){b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-current',b.dataset.v===v?'page':'false')}
-  if(location.hash!=='#'+v)try{history.replaceState(null,'','#'+v)}catch(e){}
+  if(location.hash!=='#'+v&&!/access_token|refresh_token|error_description|type=/.test(location.hash))try{history.replaceState(null,'','#'+v)}catch(e){}
   window.scrollTo(0,0);render()}
-window.addEventListener('hashchange',()=>irView(location.hash.slice(1)));
+window.addEventListener('hashchange',()=>{if(!/access_token|error_description/.test(location.hash))irView(location.hash.slice(1))});
 const mudaMes=k=>{UI.mes=k?addMes(UI.mes,k):mesDe(hojeStr());UI.dia=null;render()};
 $('#ant').onclick=()=>mudaMes(-1);$('#prox').onclick=()=>mudaMes(1);$('#hoje').onclick=()=>mudaMes(0);
 function abrirLancar(voz){if(S.ro)return;if(UI.view==='fixas'){abrirFixa();return}$('#scrim').classList.add('on');$('#sheet-l').classList.add('on');if(!voz)setTimeout(()=>$('#cmd-in').focus(),280)}
@@ -1368,18 +1368,33 @@ function supaDb(sb){
   };
 }
 function msgLogin(t){$('#lg-msg').textContent=t||''}
-function mostrarLogin(msg){$('#login').classList.add('on');$('#lg-f').hidden=false;$('#lg-c').hidden=true;msgLogin(msg)}
-let lgMail='';
-$('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;lgMail=$('#lg-mail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(lgMail)){msgLogin('Confira o e-mail.');return}
-  $('#lg-go').disabled=true;msgLogin('Enviando…');
-  const{error}=await S.sb.auth.signInWithOtp({email:lgMail,options:{emailRedirectTo:location.origin+location.pathname}});
-  $('#lg-go').disabled=false;
-  if(error){msgLogin(/rate|limit|seconds/i.test(error.message)?'Espere um minuto e tente de novo.':'Não deu para enviar agora. Tente de novo.');return}
-  $('#lg-f').hidden=true;$('#lg-c').hidden=false;msgLogin('Mandamos um e-mail para '+lgMail+'. Toque no link dele neste aparelho, ou digite aqui o código que veio junto.');$('#lg-cod').focus()});
-$('#lg-c').addEventListener('submit',async e=>{e.preventDefault();const token=$('#lg-cod').value.replace(/\D/g,'');if(token.length<6){msgLogin('O código tem 6 dígitos.');return}
-  msgLogin('Conferindo…');const{data,error}=await S.sb.auth.verifyOtp({email:lgMail,token,type:'email'});
-  if(error||!data.session){msgLogin('Código errado ou vencido. Peça outro.');return}entrou(data.session)});
-$('#lg-back').onclick=()=>mostrarLogin('');
+function mostrarLogin(msg,modo){$('#login').classList.add('on');$('#lg-f').hidden=modo==='nova';$('#lg-n').hidden=modo!=='nova';msgLogin(msg)}
+const lgMailOk=()=>{const m=$('#lg-mail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(m)){msgLogin('Confira o e-mail.');$('#lg-mail').focus();return''}return m};
+const volta=()=>location.origin+location.pathname;
+const ocupado=v=>{for(const b of document.querySelectorAll('#lg-f button'))b.disabled=v};
+$('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
+  if(!pw){msgLogin('Digite a senha. No primeiro acesso, toque em "Primeiro acesso: criar senha".');$('#lg-pw').focus();return}
+  ocupado(true);msgLogin('Entrando…');const{data,error}=await S.sb.auth.signInWithPassword({email:m,password:pw});ocupado(false);
+  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. No primeiro acesso, toque em "Primeiro acesso: criar senha".');return}
+  entrou(data.session)});
+$('#lg-novo').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
+  if(pw.length<8){msgLogin('Escolha uma senha com pelo menos 8 caracteres no campo Senha e toque de novo.');$('#lg-pw').focus();return}
+  ocupado(true);msgLogin('Criando…');const{data,error}=await S.sb.auth.signUp({email:m,password:pw,options:{emailRedirectTo:volta()}});ocupado(false);
+  if(error){msgLogin(/rate|limit|seconds/i.test(error.message)?'O envio de e-mails está no limite. Tente de novo daqui a pouco.':/weak|short|characters/i.test(error.message)?'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.':'Não deu para criar agora. Tente de novo.');return}
+  if(data.session){entrou(data.session);return}
+  if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){msgLogin('Esse e-mail já tem senha. Toque em Entrar, ou em "Esqueci a senha".');return}
+  msgLogin('Pronto. Mandamos um e-mail de confirmação para '+m+'. Toque no link uma vez e depois entre aqui com o e-mail e a senha.')};
+$('#lg-link').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;ocupado(true);msgLogin('Enviando…');
+  const{error}=await S.sb.auth.signInWithOtp({email:m,options:{emailRedirectTo:volta()}});ocupado(false);
+  msgLogin(error?(/rate|limit|seconds/i.test(error.message)?'O envio de e-mails está no limite. Tente de novo daqui a pouco.':'Não deu para enviar agora. Tente de novo.'):'Mandamos um link para '+m+'. Abra o e-mail neste aparelho e toque no link. Com o app na tela de início do iPhone, prefira entrar com senha.')};
+$('#lg-esq').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;ocupado(true);msgLogin('Enviando…');
+  const{error}=await S.sb.auth.resetPasswordForEmail(m,{redirectTo:volta()});ocupado(false);
+  msgLogin(error?'Não deu para enviar agora. Tente de novo daqui a pouco.':'Mandamos um link para '+m+'. Toque nele para escolher uma senha nova.')};
+$('#lg-n').addEventListener('submit',async e=>{e.preventDefault();const a=$('#lg-np').value,b=$('#lg-np2').value;
+  if(a.length<8){msgLogin('Use pelo menos 8 caracteres.');return}if(a!==b){msgLogin('As duas senhas não são iguais.');return}
+  msgLogin('Salvando…');const{data,error}=await S.sb.auth.updateUser({password:a});
+  if(error){msgLogin('Não deu para salvar a senha. Peça outro link em "Esqueci a senha".');return}
+  S.recup=false;$('#lg-np').value='';$('#lg-np2').value='';const{data:{session}}=await S.sb.auth.getSession();if(session)entrou(session);else mostrarLogin('Senha nova salva. Entre com ela.')});
 async function entrou(session){
   if(S.user)return;S.user=session.user;$('#login').classList.remove('on');
   const{data:papel,error}=await S.sb.rpc('meu_papel');
@@ -1389,12 +1404,13 @@ async function entrou(session){
 }
 async function sair(){if(!S.sb)return;if(!await ask('Sair deste aparelho? As contas continuam guardadas.','Sair'))return;await S.sb.auth.signOut();location.reload()}
 async function iniciarSupa(conf){
+  S.recup=/type=recovery/.test(location.hash);
   S.backend='supa';
   let mod;try{mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')}catch(e){S.mode='init';modoLocal();toast('Não deu para conectar ao banco. Mostrando só este aparelho.');return}
-  const sb=mod.createClient(conf.url,conf.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});S.sb=sb;
-  sb.auth.onAuthStateChange((ev,s)=>{if(s&&!S.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))entrou(s)});
+  const sb=mod.createClient(conf.url,conf.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});S.sb=sb;
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||S.recup){S.recup=true;mostrarLogin('Escolha a senha nova.','nova');return}if(s&&!S.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))entrou(s)});
   const{data:{session}}=await sb.auth.getSession();
-  if(session)entrou(session);else mostrarLogin('');
+  if(S.recup)mostrarLogin('Escolha a senha nova.','nova');else if(session)entrou(session);else mostrarLogin('');
 }
 
 irView(location.hash.slice(1)||'mes');
