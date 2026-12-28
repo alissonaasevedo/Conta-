@@ -28,10 +28,14 @@ Escuro e sóbrio, com detalhes dourados, no jeito dos apps de investimento, sem 
 - **Casal**: o acerto do mês pela divisão combinada, o botão **Registrar acerto** quando um passa dinheiro para o outro, quem pagou e de quem é cada conta.
 - **Fixas**: contas e entradas que se repetem, com começo e fim opcionais, e um botão para ligar ou desligar cada uma.
 - **Parcelas**: editar uma parcela pode valer para as próximas; ao excluir, dá para apagar só ela ou ela e as próximas.
-- **Ler boleto, conta ou fatura**: no + ou no atalho "Ler boleto", mande um PDF ou uma foto. Tudo é lido no próprio aparelho, sem serviço pago.
+- **Ler boleto, conta, fatura ou extrato**: no + ou no atalho "Ler boleto", mande um PDF, uma foto ou um CSV. Tudo é lido no próprio aparelho, sem serviço pago.
   - Boleto ou conta (luz, água, internet, impostos): lê a linha digitável ou o código de barras e preenche valor, vencimento, código e, quando reconhece a empresa, nome e categoria. Você confere e salva.
   - Fatura do cartão em PDF: lê as compras, incluindo parcelas, e mostra uma prévia para marcar o que entra. As compras entram como "na fatura" e a fatura pode virar conta a pagar. Ler a mesma fatura de novo não duplica.
   - PDF com senha: o app pede a senha na hora e não guarda.
+  - CSV de fatura (Nubank, XP, Inter e outros): mesma prévia da fatura em PDF, com parcelas.
+  - CSV de extrato: saídas entram como contas pagas e entradas como recebidas, na data do extrato. Pagamento de fatura, aplicação e resgate vêm desmarcados. Se uma saída tem o mesmo valor de uma conta a pagar com vencimento próximo, o app marca essa conta como paga em vez de criar outra. Ler o mesmo CSV de novo não duplica.
+- **Código do boleto**: ao colar a linha digitável na conta, o app confere os dígitos e preenche valor e vencimento. No detalhe, o botão Copiar copia só os números.
+- **Contas atrasadas**: no mês atual, um aviso mostra contas sem pagar dos últimos 6 meses.
   - Foto: no Android, o código de barras é lido na hora. Sem código, o app lê o texto da foto, o que na primeira vez baixa uns megabytes e leva até um minuto.
 - **Busca** em todos os meses, por nome, categoria, observação ou valor.
 - **Avisos**: conta vencida, o que vence em 7 dias, sobra ou falta no mês, categoria acima da média, orçamento perto do fim, última parcela e acerto pendente do casal.

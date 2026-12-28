@@ -18,6 +18,6 @@ const mesCurto=m=>MESES[+m.slice(5,7)-1].slice(0,3);
 const fmtD=s=>s.slice(8)+'/'+s.slice(5,7);
 const r2=v=>Math.round(v*100)/100;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const okData=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
-function parseValor(s){s=String(s||'').replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?r2(v):0}
+const okData=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const[y,m,d]=s.split('-').map(Number);return m>=1&&m<=12&&d>=1&&d<=new Date(y,m,0).getDate()};
+function parseValor(s){s=String(s||'').replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const v=parseFloat(s);return isFinite(v)?r2(v):0}
 const valorIn=v=>v?String(v).replace('.',','):'';

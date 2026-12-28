@@ -48,7 +48,7 @@ function detalhe(id){
    '<button type="button" class="btn" data-act="editar-det">'+SV.edit+'Editar</button><button type="button" class="btn danger" data-act="excluir-conta">'+SV.trash+(c.fixaId?'Pular o mês':'Excluir')+'</button></div>';
   abrirFolha(ent?'Entrada':'Conta','<div class="det-top">'+tile(c.cat,e==='paga'&&!naFatura(c))+'<h3>'+esc(c.desc||'Sem nome')+'</h3><div class="big">'+(ent?'<span style="color:var(--pg)">+</span>':'')+bigNum(c.valor)+'</div>'+stTag(c,d)+'</div>'+
    linhas.map(([a,b])=>'<div class="kv"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('')+
-   (c.pix?'<div class="fl" style="margin-top:14px">Chave Pix</div><div class="codebox" style="margin-top:0"><code>'+esc(c.pix)+'</code><button type="button" class="btn sm" data-act="copiar-pix">'+SV.copy+'Copiar</button></div>':'')+(c.cod?'<div class="fl" style="margin-top:14px">Código para pagar</div><div class="codebox" style="margin-top:0"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
+   (c.pix?'<div class="fl" style="margin-top:14px">Chave Pix</div><div class="codebox" style="margin-top:0"><code>'+esc(c.pix)+'</code><button type="button" class="btn sm" data-act="copiar-pix">'+SV.copy+'Copiar</button></div>':'')+(c.cod?'<div class="fl" style="margin-top:14px">'+rotCod(c.forma,1)+'</div><div class="codebox" style="margin-top:0"><code>'+esc(c.cod)+'</code><button type="button" class="btn sm" data-act="copiar-cod">'+SV.copy+'Copiar</button></div>':'')+acts);
   $('#sh-f').dataset.id=c.id;
 }
 
@@ -73,7 +73,7 @@ function abrirConta(id,preset){
    '<div class="fld"><span class="fl">Situação</span>'+radio('st',ent?[['pendente','A receber'],['pago','Já recebida']]:[['pendente','A pagar'],['pago','Já paga']],pago?'pago':'pendente')+
    '<div id="f-pg" '+(pago?'':'hidden')+' style="margin-top:10px">'+(ent?'':'<span class="fl">Quem pagou</span>'+radio('por',[['p1',cfg().p1],['p2',cfg().p2],['pj',cfg().pj]],x.pagoPor||(x.titular==='pj'?'pj':UI.me)))+'<label class="fl" for="f-pgem" style="margin-top:10px">'+(ent?'Recebida em':'Paga em')+'</label><input class="inp" id="f-pgem" type="date" value="'+esc(x.pagoEm||h)+'"></div></div>'+
    (ent?'':'<div class="fld" id="f-pix-w" '+(x.forma==='pix'?'':'hidden')+'><label for="f-pix">Chave Pix de quem recebe</label><input class="inp" id="f-pix" maxlength="140" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="'+esc(x.pix||'')+'" autocomplete="off"><p class="hint">Fica anotada na conta, com botão de copiar na hora de transferir.</p></div>')+
-   (ent?'':'<div class="fld"><label for="f-cod">Código para pagar</label><input class="inp" id="f-cod" maxlength="400" placeholder="Linha digitável do boleto ou Pix copia e cola" value="'+esc(x.cod||'')+'" autocomplete="off"></div>')+
+   (ent?'':'<div class="fld" id="f-cod-w"><label for="f-cod" id="f-cod-l">'+rotCod(x.forma)+'</label><input class="inp" id="f-cod" maxlength="400" inputmode="text" placeholder="Cole aqui a linha digitável ou o Pix copia e cola" value="'+esc(x.cod||'')+'" autocomplete="off"><p class="hint" id="f-cod-h">'+dicaCod(x.cod)+'</p></div>')+
    '<div class="fld"><label for="f-obs">Observação</label><textarea class="inp" id="f-obs" maxlength="300" placeholder="Nº do contrato, lembrete…">'+esc(x.obs||'')+'</textarea></div>'+
    (x.fixaId&&S.fixas[x.fixaId]?'<label class="ck"><input type="checkbox" id="f-upf"> Usar este valor nos próximos meses</label>':'')+
    (x.grupo&&!novo?'<label class="ck"><input type="checkbox" id="f-upg"> Aplicar nome, valor e categoria às próximas parcelas</label>':'')+
@@ -201,3 +201,15 @@ function ics(){
     L.push('BEGIN:VEVENT','UID:'+e(c.id)+'@contae','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+d2,'SUMMARY:'+e('Vence: '+c.desc+' · '+brl(c.valor)),'DESCRIPTION:'+e(cat(c.cat).n+' · '+nomeT(c.titular)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(c.desc+' vence hoje'),'TRIGGER:PT9H','END:VALARM','END:VEVENT')}
   L.push('END:VCALENDAR');baixar('contae-'+UI.mes+'.ics','text/calendar;charset=utf-8',L.join('\r\n'));
 }
+
+function rotCod(forma,curto){return forma==='boleto'?(curto?'Código do boleto':'Código do boleto (linha digitável)'):forma==='pix'?'Pix copia e cola':'Código para pagar'}
+function codLimpo(s){const d=String(s||'').replace(/\D/g,'');return /^\d{44,48}$/.test(d)&&lerCodigo(d)?d:''}
+function dicaCod(s){s=String(s||'').trim();if(!s)return'Fica guardado na conta, com botão Copiar na hora de pagar.';const d=codLimpo(s);
+  if(d){const r=lerCodigo(d);return'✓ Código do boleto conferido'+(r.valor?' · <span class="money">'+brl(r.valor)+'</span>':'')+(r.venc?' · vence '+esc(fmtD(r.venc)):'')}
+  const n=s.replace(/\D/g,'').length;if(/^[\d\s.]+$/.test(s)&&n>=40)return'△ Os números não batem com um boleto. Confira se colou o código inteiro.';
+  return'Fica guardado na conta, com botão Copiar na hora de pagar.'}
+function codDigitado(){const i=$('#f-cod'),h=$('#f-cod-h');if(!i||!h)return;h.innerHTML=dicaCod(i.value);const d=codLimpo(i.value);if(!d)return;const r=lerCodigo(d);
+  const fv_=$('#f-val'),fd=$('#f-venc'),ff=$('#f-forma');
+  if(fv_&&r.valor&&!(parseValor(fv_.value)>0))fv_.value=String(r.valor.toFixed(2)).replace('.',',');
+  if(fd&&r.venc&&(!fd.value||fd.dataset.auto!=='0'))fd.value=r.venc;
+  if(ff&&ff.value!=='boleto'&&!/pix/.test(ff.value)){ff.value='boleto';const l=$('#f-cod-l');if(l)l.textContent=rotCod('boleto')}}

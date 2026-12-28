@@ -38,6 +38,7 @@ function insights(m,k){
   const venc=it.filter(c=>estado(c)==='vencida');
   if(venc.length===1){const c=venc[0],d=-dDiff(h,c.venc);out.push({w:1,i:'tri',b:(c.desc||'Conta')+' venceu '+(d===1?'ontem':'há '+d+' dias'),s:'<b class="money">'+brl(c.valor)+'</b> · toque para ver',act:'ver-venc'})}
   else if(venc.length>1)out.push({w:1,i:'tri',b:venc.length+' contas vencidas',s:'<b class="money">'+brl(soma(venc))+'</b> no total · toque para ver',act:'ver-venc'});
+  if(m===mesDe(h)){const at=atrasadas(m);if(at.length){const mm=mesDe(at[0].venc);out.push({w:1,i:'tri',b:plural(at.length,'conta ficou','contas ficaram')+' sem pagar em meses anteriores',s:'<b class="money">'+brl(soma(at))+'</b> · a mais antiga é de '+MESES[+mm.slice(5,7)-1]+' · toque para ver',act:'mes-atr:'+mm})}}
   const hj=it.filter(c=>estado(c)==='hoje');
   if(hj.length)out.push({w:1,i:'clock',b:hj.length===1?(hj[0].desc||'Conta')+' vence hoje':hj.length+' contas vencem hoje',s:'<b class="money">'+brl(soma(hj))+'</b>',act:'abertas'});
   if(k.nProx)out.push({i:'cal',b:plural(k.nProx,'conta vence','contas vencem')+' em 7 dias',s:'<b class="money">'+brl(k.prox)+'</b> para separar',act:'abertas'});
@@ -55,3 +56,4 @@ function insights(m,k){
   if(!out.length)out.push(k.tot?{g:1,i:'ok',b:'Tudo em dia neste mês',s:'Nenhuma conta vencida ou perto de vencer.'}:{i:'ok',b:'Nada lançado neste mês',s:'Toque no + e escreva, por exemplo "luz 318 dia 15".',act:'lancar-abrir'});
   return out;
 }
+function atrasadas(m){const out=[];for(let i=1;i<=6;i++)for(const c of itensMes(addMes(m,-i)))if(ehSaida(c)&&!naFatura(c)&&c.status!=='pago'&&!c.exemplo)out.push(c);return out.sort((a,b)=>a.venc<b.venc?-1:1)}
