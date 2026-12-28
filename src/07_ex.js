@@ -33,10 +33,12 @@ async function limparExemplos(){
 
 /* ── cópia ── */
 function exportar(){
-  const txt=JSON.stringify({app:'contae',versao:1,em:new Date().toISOString(),cfg:S.cfg,fixas:Object.values(S.fixas),contas:Object.values(S.contas)});
+  const txt=dadosTxt();
   const box=$('#a-imp');box.innerHTML='<pre class="json"></pre>';box.querySelector('pre').textContent=txt.slice(0,4000)+(txt.length>4000?'…':'');
   navigator.clipboard.writeText(txt).then(()=>toast('Dados copiados. Cole num lugar seguro.'),()=>toast('Não deu para copiar aqui. Selecione o texto acima.'));
 }
+function dadosTxt(){return JSON.stringify({app:'contae',versao:1,em:new Date().toISOString(),cfg:S.cfg,fixas:Object.values(S.fixas),contas:Object.values(S.contas)})}
+function baixarCopia(){baixar('contae-copia-'+hojeStr()+'.json','application/json',dadosTxt());UI.ultCopia=hojeStr();saveUI()}
 function mostrarImp(){$('#a-imp').innerHTML='<textarea class="inp" id="a-txt" style="height:120px;margin-top:10px" placeholder="Cole aqui a cópia"></textarea><button class="btn wide" type="button" data-act="importar" style="margin-top:8px">Trazer contas desta cópia</button>'}
 async function importar(){
   let j;try{j=JSON.parse($('#a-txt').value)}catch(e){toast('Esse texto não é uma cópia do Contaê!');return}
@@ -56,3 +58,26 @@ function ask(msg,ok){const x=$('#dlg-2');if(x)x.remove();$('#dlg-p').textContent
 function fimDlg(v){$('#dlg').classList.remove('on');if(dlgRes){dlgRes(v);dlgRes=null}}
 let tT=null,tUndo=null;
 function toast(msg,undo){$('#toast-t').textContent=msg;tUndo=undo||null;$('#toast-b').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),undo?5000:2600)}
+
+/* ── avisos de vencimento ── */
+const aviso={
+  suportado(){return 'Notification' in window&&'serviceWorker' in navigator},
+  itens(){const h=hojeStr(),am=new Date(utc(h)+864e5).toISOString().slice(0,10),out=[];
+    for(const m of new Set([mesDe(h),mesDe(am)]))for(const c of itensMes(m))if(ehSaida(c)&&!naFatura(c)&&c.status!=='pago'&&!c.exemplo&&(c.venc===h||c.venc===am))out.push(c);
+    return{h,am,hoje:out.filter(c=>c.venc===h),amanha:out.filter(c=>c.venc===am)}},
+  async ligar(on){
+    if(!on){UI.aviso=false;saveUI();toast('Avisos desligados');return}
+    if(!aviso.suportado()){UI.aviso=true;saveUI();toast('Este navegador não mostra avisos; aviso só dentro do app');return}
+    let p=Notification.permission;if(p==='default')try{p=await Notification.requestPermission()}catch(e){}
+    if(p!=='granted'){UI.aviso=false;saveUI();const b=$('#a-aviso');if(b)b.checked=false;toast('O celular não deu permissão para avisos. Libere nas configurações do navegador.');return}
+    UI.aviso=true;saveUI();delete localStorage['contae.aviso.dia'];toast('Avisos ligados');aviso.checar();
+  },
+  async checar(){
+    if(!UI.aviso||!S.loaded)return;const{h,hoje,amanha}=aviso.itens();if(!hoje.length&&!amanha.length)return;
+    if(localStorage.getItem('contae.aviso.dia')===h)return;localStorage.setItem('contae.aviso.dia',h);
+    const tit=hoje.length&&amanha.length?plural(hoje.length+amanha.length,'conta vence','contas vencem')+' hoje e amanhã':hoje.length?plural(hoje.length,'conta vence','contas vencem')+' hoje':plural(amanha.length,'conta vence','contas vencem')+' amanhã';
+    const corpo=[...hoje,...amanha].slice(0,4).map(c=>(c.desc||'Conta')+' · '+brl(c.valor)+(c.venc===h?' (hoje)':'')).join('\n')+(hoje.length+amanha.length>4?'\n…':'');
+    try{if(Notification.permission==='granted'){const r=await navigator.serviceWorker.ready;await r.showNotification(tit,{body:corpo,icon:'icons/icon-192.png',badge:'icons/favicon-32.png',tag:'contae-venc',data:{url:location.pathname+'#mes'}});return}}catch(e){}
+    toast(tit);
+  }
+};

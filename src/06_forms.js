@@ -165,16 +165,29 @@ function abrirAcerto(){
 
 /* busca em todos os meses */
 function abrirBusca(){
-  abrirFolha('Buscar','<div class="cmd" style="margin-bottom:6px"><input id="b-in" placeholder="Nome, categoria, observação ou valor" aria-label="Buscar" autocomplete="off"></div><div id="b-res" class="srch-r"><p class="hint">Busca em todos os meses, incluindo as contas fixas deste mês.</p></div>');
-  setTimeout(()=>{const i=$('#b-in');if(i)i.focus()},250);
+  const h=mesDe(hojeStr()),de=addMes(UI.mes,-11),sel=(id,lab,ops)=>'<div class="fld"><label for="'+id+'">'+lab+'</label><select class="inp" id="'+id+'">'+ops.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></div>';
+  abrirFolha('Buscar','<div class="cmd" style="margin-bottom:10px"><input id="b-in" placeholder="Nome, observação ou valor (opcional)" aria-label="Buscar" autocomplete="off"></div>'+
+   '<div class="row2"><div class="fld"><label for="b-de">De</label><input class="inp" id="b-de" type="month" value="'+de+'"></div><div class="fld"><label for="b-ate">Até</label><input class="inp" id="b-ate" type="month" value="'+(UI.mes>h?UI.mes:h)+'"></div></div>'+
+   '<div class="row2">'+sel('b-cat','Categoria',[['','Todas'],...catsDe('s').map(c=>[c[0],c[1]]),...catsDe('e').map(c=>[c[0],c[1]+' (entrada)'])])+sel('b-tit','De quem',[['','Todos'],...titOpts()])+'</div>'+
+   '<div class="row2">'+sel('b-tp','Tipo',[['s','Contas'],['e','Entradas'],['','Contas e entradas']])+sel('b-st','Situação',[['','Todas'],['aberta','A pagar ou receber'],['vencida','Vencidas'],['paga','Pagas ou recebidas']])+'</div>'+
+   '<div id="b-res" class="srch-r"></div>');
+  buscar();
 }
-function buscar(q){
-  const el=$('#b-res');if(!el)return;q=norm(q.trim());if(q.length<2){el.innerHTML='<p class="hint">Busca em todos os meses, incluindo as contas fixas deste mês.</p>';return}
-  const vq=parseValor(q);
-  const it=[...Object.values(S.contas).filter(c=>okData(c.venc)&&!c.pulada),...itensMes(UI.mes).filter(c=>c.virtual)].filter(c=>{
-    const t=norm([c.desc,cat(c.cat).n,c.obs,nomeT(c.titular),c.parcela?'parcela '+c.parcela:''].join(' '));
-    return t.includes(q)||(vq>0&&Math.abs((+c.valor||0)-vq)<.005)}).sort((a,b)=>a.venc<b.venc?1:-1).slice(0,60);
-  el.innerHTML=it.length?'<p class="hint">'+plural(it.length,'resultado','resultados')+(it.length===60?' (os 60 mais recentes)':'')+' · total <span class="money">'+brl(soma(it.filter(ehSaida)))+'</span></p>'+agrupa(it,true):'<div class="empty"><p style="margin:0">Nada encontrado.</p></div>';
+function buscar(){
+  const el=$('#b-res');if(!el)return;const q=norm(($('#b-in')||{}).value||'').trim(),vq=q?parseValor(q):0;
+  let de=fv('b-de')||addMes(UI.mes,-11),ate=fv('b-ate')||UI.mes;if(de>ate)[de,ate]=[ate,de];
+  const ms=[];for(let m=de;m<=ate&&ms.length<60;m=addMes(m,1))ms.push(m);
+  const ct=fv('b-cat'),ti=fv('b-tit'),tp=fv('b-tp'),st=fv('b-st');
+  const it=ms.flatMap(m=>itensMes(m)).filter(c=>{
+    if(ehAcerto(c))return false;if(tp==='s'&&!ehSaida(c))return false;if(tp==='e'&&!ehEnt(c))return false;
+    if(ct&&c.cat!==ct)return false;if(ti&&c.titular!==ti)return false;
+    if(st){const e=estado(c);if(st==='aberta'&&e==='paga')return false;if(st==='vencida'&&e!=='vencida')return false;if(st==='paga'&&e!=='paga')return false}
+    if(q.length>=2){const t=norm([c.desc,cat(c.cat).n,c.obs,nomeT(c.titular),c.parcela?'parcela '+c.parcela:''].join(' '));if(!t.includes(q)&&!(vq>0&&Math.abs((+c.valor||0)-vq)<.005))return false}
+    return true}).sort((a,b)=>a.venc<b.venc?1:-1);
+  const sai=it.filter(ehSaida),contas=sai.filter(c=>!naFatura(c)),cartao=sai.filter(naFatura),ent=it.filter(ehEnt);
+  const nm=new Set(contas.map(c=>mesDe(c.venc))).size;
+  const tot=(contas.length||!ent.length?'<div class="kv"><span>Contas</span><b class="money">'+brl(soma(contas))+'</b></div>':'')+(cartao.length?'<div class="kv"><span>Compras no cartão</span><b class="money">'+brl(soma(cartao))+'</b></div>':'')+(ent.length?'<div class="kv"><span>Entradas</span><b class="money">'+brl(soma(ent))+'</b></div>':'')+(nm>1?'<div class="kv"><span>Média por mês com contas ('+nm+')</span><b class="money">'+brl(soma(contas)/nm)+'</b></div>':'');
+  el.innerHTML=it.length?'<p class="hint" style="margin:6px 0">'+plural(it.length,'resultado','resultados')+' de '+esc(mesCurto(ms[0]))+'/'+ms[0].slice(2,4)+' a '+esc(mesCurto(ms[ms.length-1]))+'/'+ms[ms.length-1].slice(2,4)+(it.length>80?' · mostrando os 80 mais recentes':'')+'</p>'+tot+'<div style="height:10px"></div>'+agrupa(it.slice(0,80),true):'<div class="empty"><p style="margin:0">Nada encontrado nesse filtro.</p></div>';
 }
 
 /* planilha e agenda */
@@ -193,12 +206,12 @@ function csv(){
   baixar('contae-contas.csv','text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));
 }
 function ics(){
-  const k=metr(UI.mes),it=k.it.filter(c=>!naFatura(c)&&c.status!=='pago');
-  if(!it.length){toast('Nenhuma conta a pagar em '+nomeMes(UI.mes));return}
+  const it=[0,1,2].flatMap(i=>metr(addMes(UI.mes,i)).it).filter(c=>!naFatura(c)&&c.status!=='pago');
+  if(!it.length){toast('Nenhuma conta a pagar nos próximos 3 meses');return}
   const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Contae//PT-BR','CALSCALE:GREGORIAN'];
   for(const c of it){const d=c.venc.replace(/-/g,''),d2=new Date(utc(c.venc)+864e5).toISOString().slice(0,10).replace(/-/g,'');
-    L.push('BEGIN:VEVENT','UID:'+e(c.id)+'@contae','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+d2,'SUMMARY:'+e('Vence: '+c.desc+' · '+brl(c.valor)),'DESCRIPTION:'+e(cat(c.cat).n+' · '+nomeT(c.titular)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(c.desc+' vence hoje'),'TRIGGER:PT9H','END:VALARM','END:VEVENT')}
+    L.push('BEGIN:VEVENT','UID:'+e(c.id)+'@contae','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+d2,'SUMMARY:'+e('Vence: '+c.desc+' · '+brl(c.valor)),'DESCRIPTION:'+e(cat(c.cat).n+' · '+nomeT(c.titular)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(c.desc+' vence amanhã'),'TRIGGER:-PT15H','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(c.desc+' vence hoje'),'TRIGGER:PT9H','END:VALARM','END:VEVENT')}
   L.push('END:VCALENDAR');baixar('contae-'+UI.mes+'.ics','text/calendar;charset=utf-8',L.join('\r\n'));
 }
 

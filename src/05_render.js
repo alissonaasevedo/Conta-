@@ -13,7 +13,7 @@ const nm=m=>MESES[+m.slice(5,7)-1];
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
 function render(){
-  const v=UI.view,c0=cfg();
+  const v=UI.view,c0=cfg();if(S.loaded)setTimeout(()=>aviso.checar(),800);
   document.body.classList.toggle('oculto',UI.oculto);
   $('#olho').innerHTML=UI.oculto?SV.eyeoff:SV.eye;$('#olho').setAttribute('aria-label',UI.oculto?'Mostrar valores':'Ocultar valores');
   $('#av-t').textContent=iniciais(c0[UI.me]||'');
@@ -152,8 +152,7 @@ function rResumo(){
   html+='<h2 class="h2">Para onde vai o dinheiro <small class="money">'+brl(k.tot)+'</small></h2>'+(cb.length?'<div class="bars">'+cb.map(([id,v])=>barra(id,v,mx,k.tot,+c0.orc[id]||0)).join('')+'</div><p class="hint" style="margin-top:14px">O traço marca o orçamento da categoria. Defina orçamentos em Ajustes.</p>':'<p class="muted">Sem contas neste mês.</p>');
   const tmx=Math.max(1,...mm.map(x=>x.tot));
   html+='<h2 class="h2">Últimos 6 meses</h2><div class="panel"><div class="cols">'+mm.map(x=>{const hp=x.pago/tmx*100,ha=x.aPagar/tmx*100;return'<div class="col'+(x.m===m?' sel':'')+'"><span class="cv money">'+(x.tot?brl0(x.tot).replace('R$','').trim():'')+'</span><div class="stk">'+(ha>0?'<i class="a" style="height:'+ha+'%"></i>':'')+(hp>0?'<i style="height:'+hp+'%"></i>':'')+'</div><span class="ml">'+mesCurto(x.m)+'</span></div>'}).join('')+'</div><div class="lg2"><span><i></i>Pago</span><span><i class="a"></i>A pagar</span></div></div>';
-  if(mm.some(x=>x.eTot)){const emx=Math.max(1,...mm.map(x=>Math.max(x.tot,x.eTot)));
-    html+='<h2 class="h2">Entradas e contas</h2><div class="panel"><div class="cols cols2">'+mm.map(x=>'<div class="col'+(x.m===m?' sel':'')+'"><span class="cv money">'+(x.eTot||x.tot?((x.saldo>=0?'+':'−')+brl0(Math.abs(x.saldo)).replace('R$','').trim()):'')+'</span><div class="stk"><i class="e" style="height:'+(x.eTot/emx*100)+'%"></i><i class="a" style="height:'+(x.tot/emx*100)+'%"></i></div><span class="ml">'+mesCurto(x.m)+'</span></div>').join('')+'</div><div class="lg2"><span><i class="e"></i>Entradas</span><span><i class="a"></i>Contas</span><span>Número de cima: sobra ou falta</span></div></div>'}
+  html+=doze(m);
   const pf={};for(const c of k.it)if(!naFatura(c))pf[c.forma||'pix']=(pf[c.forma||'pix']||0)+(+c.valor||0);
   const fs=Object.entries(pf).sort((a,b)=>b[1]-a[1]);
   if(fs.length)html+='<h2 class="h2">Como foi pago</h2><div>'+fs.map(([f,v])=>'<div class="kv"><span>'+esc(FORMA[f]||f)+'</span><b class="money">'+brl(v)+'</b></div>').join('')+'</div>';
@@ -162,6 +161,18 @@ function rResumo(){
   if(k.ent.length){const pe={};for(const c of k.ent)pe[c.cat]=(pe[c.cat]||0)+(+c.valor||0);const ee=Object.entries(pe).sort((a,b)=>b[1]-a[1]);
     html+='<h2 class="h2">De onde vêm as entradas <small class="money">'+brl(k.eTot)+'</small></h2><div class="bars">'+ee.map(([id,v])=>barra(id,v,ee[0][1],k.eTot,0)).join('')+'</div>'}
   el.innerHTML=html+'<div style="height:16px"></div>';
+}
+
+function kfmt(v){v=Math.abs(v);return v>=1e4?Math.round(v/1e3)+'k':v>=1e3?(v/1e3).toFixed(1).replace('.',',').replace(',0','')+'k':String(Math.round(v))}
+function doze(m){
+  const ms=[];for(let i=-11;i<=0;i++)ms.push(addMes(m,i));const mm=ms.map(x=>({m:x,...metr(x)}));
+  if(!mm.some(x=>x.tot||x.eTot))return'';
+  const mx=Math.max(1,...mm.map(x=>Math.max(x.tot,x.eTot)));
+  const te=mm.reduce((s,x)=>s+x.eTot,0),tc=mm.reduce((s,x)=>s+x.tot,0),cm=mm.filter(x=>x.tot).length;
+  const cols=mm.map(x=>'<button type="button" class="col'+(x.m===m?' sel':'')+'" data-mes12="'+x.m+'" aria-label="'+esc(nomeMes(x.m))+': entradas '+brl0(x.eTot)+', contas '+brl0(x.tot)+'"><span class="cv">'+(x.eTot||x.tot?(x.saldo>=0?'+':'−')+kfmt(x.saldo):'')+'</span><div class="stk"><i class="e" style="height:'+(x.eTot/mx*100)+'%"></i><i class="a" style="height:'+(x.tot/mx*100)+'%"></i></div><span class="ml">'+mesCurto(x.m).slice(0,1)+'</span></button>').join('');
+  const lin=mm.slice().reverse().filter(x=>x.tot||x.eTot).map(x=>'<tr'+(x.m===m?' class="sel"':'')+'><td>'+esc(mesCurto(x.m))+'/'+x.m.slice(2,4)+'</td><td class="money">'+brl0(x.eTot)+'</td><td class="money">'+brl0(x.tot)+'</td><td class="money">'+(x.saldo>=0?'+ ':'− ')+brl0(Math.abs(x.saldo))+(x.saldo<0?' '+SV.tri.replace('class="i"','class="i" style="width:13px;height:13px"'):'')+'</td></tr>').join('');
+  return'<h2 class="h2">12 meses <small class="money">'+(te-tc>=0?'+ ':'− ')+brl0(Math.abs(te-tc))+'</small></h2><div class="panel"><div class="cols cols2 c12">'+cols+'</div><div class="lg2"><span><i class="e"></i>Entradas</span><span><i class="a"></i>Contas</span><span>Número de cima: sobra ou falta</span></div>'+
+   '<table class="t12"><thead><tr><th>Mês</th><th>Entradas</th><th>Contas</th><th>Sobra</th></tr></thead><tbody>'+lin+'</tbody><tfoot><tr><td>Total</td><td class="money">'+brl0(te)+'</td><td class="money">'+brl0(tc)+'</td><td class="money">'+(te-tc>=0?'+ ':'− ')+brl0(Math.abs(te-tc))+'</td></tr>'+(cm?'<tr><td>Média</td><td class="money">'+brl0(te/Math.max(1,mm.filter(x=>x.eTot).length))+'</td><td class="money">'+brl0(tc/cm)+'</td><td></td></tr>':'')+'</tfoot></table></div>';
 }
 
 /* ── Casal ── */
@@ -216,8 +227,9 @@ function rAjustes(){
   '<div class="fld" style="margin-bottom:0"><label for="a-div">Quanto '+esc(c0.p1)+' paga das contas da Casa (%)</label><input class="inp" id="a-div" type="number" inputmode="numeric" min="0" max="100" value="'+(+c0.divisao)+'"><p class="hint">Usado no acerto, na aba Casal.</p></div></div>'+
   '<div class="set"><h3>Orçamento por mês</h3><p class="hint" style="margin:-4px 0 12px">Deixe em branco o que não quer controlar.</p><div class="orcg"><span><b>Teto do mês (total)</b></span><input class="inp" data-orc="meta" inputmode="decimal" placeholder="R$" aria-label="Teto do mês" value="'+esc(valorIn(c0.meta))+'">'+
    catsDe('s').map(([id,n,c,p])=>'<span><svg viewBox="0 0 24 24" style="--c:'+c+'"><path d="'+p+'"/></svg>'+esc(n)+'</span><input class="inp" data-orc="'+id+'" inputmode="decimal" placeholder="R$" aria-label="Orçamento de '+esc(n)+'" value="'+esc(valorIn(c0.orc[id]))+'">').join('')+'</div></div>'+
-  '<div class="set"><h3>Levar para fora</h3><p class="hint" style="margin:-4px 0 12px">Planilha com todas as contas, ou os vencimentos de '+esc(nomeMes(UI.mes))+' para a agenda do celular.</p><div class="btns" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="csv">'+SV.down2+'Planilha (CSV)</button><button class="btn sm" type="button" data-act="ics">'+SV.cal+'Vencimentos na agenda</button></div></div>'+
-  '<div class="set"><h3>Cópia de segurança</h3><p class="hint" style="margin:-4px 0 10px">Copie tudo como texto para guardar, ou cole uma cópia para trazer as contas de outro lugar.</p><div class="btns" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="exportar">Copiar dados</button><button class="btn sm" type="button" data-act="mostrar-imp">Colar uma cópia</button></div><div id="a-imp"></div></div>'+
+  '<div class="set"><h3>Avisos de vencimento</h3><label class="ck" style="margin:0"><input type="checkbox" id="a-aviso"'+(UI.aviso?' checked':'')+'> Avisar no celular das contas que vencem amanhã e hoje</label><p class="hint">O aviso aparece quando o app abre ou volta para a tela, uma vez por dia. '+(aviso.suportado()?'':'Este navegador não mostra avisos; aparece só dentro do app.')+'</p></div>'+
+  '<div class="set"><h3>Levar para fora</h3><p class="hint" style="margin:-4px 0 12px">Planilha com todas as contas, ou os vencimentos de 3 meses para a agenda do celular, com aviso na véspera.</p><div class="btns" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="csv">'+SV.down2+'Planilha (CSV)</button><button class="btn sm" type="button" data-act="ics">'+SV.cal+'Vencimentos na agenda</button></div></div>'+
+  '<div class="set"><h3>Cópia de segurança</h3><p class="hint" style="margin:-4px 0 10px">Baixe um arquivo com tudo para guardar no Drive, ou cole uma cópia para trazer as contas de volta.'+(UI.ultCopia?' Última cópia baixada em '+esc(UI.ultCopia.split('-').reverse().join('/'))+'.':'')+'</p><div class="btns" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="baixar-copia">'+SV.down2+'Baixar cópia</button><button class="btn sm" type="button" data-act="exportar">Copiar dados</button><button class="btn sm" type="button" data-act="mostrar-imp">Colar uma cópia</button></div><div id="a-imp"></div></div>'+
   '<div class="set"><h3>Onde ficam os dados</h3><p class="muted">'+ondeTxt+'</p></div>'+
   (S.ro?'':'<div class="set"><h3>Exemplos</h3><div class="btns" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="exemplo">Carregar exemplos</button><button class="btn sm danger" type="button" data-act="limpar-ex">Apagar exemplos</button></div></div>')+
   '<div class="set"><p class="hint" style="margin:0">Contaê! · versão 4</p></div>';

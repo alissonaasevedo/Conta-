@@ -35,6 +35,10 @@ Escuro e sóbrio, com detalhes dourados, no jeito dos apps de investimento, sem 
   - CSV de fatura (Nubank, XP, Inter e outros): mesma prévia da fatura em PDF, com parcelas.
   - CSV de extrato: saídas entram como contas pagas e entradas como recebidas, na data do extrato. Pagamento de fatura, aplicação e resgate vêm desmarcados. Se uma saída tem o mesmo valor de uma conta a pagar com vencimento próximo, o app marca essa conta como paga em vez de criar outra. Ler o mesmo CSV de novo não duplica.
 - **Código do boleto**: ao colar a linha digitável na conta, o app confere os dígitos e preenche valor e vencimento. No detalhe, o botão Copiar copia só os números.
+- **Avisos de vencimento**: em Ajustes, ligue "Avisar no celular". O aviso aparece quando o app abre ou volta para a tela, uma vez por dia, com as contas de hoje e amanhã. Com o app fechado, use "Vencimentos na agenda": o arquivo traz 3 meses, com aviso na véspera e no dia.
+- **Busca**: por período, categoria, pessoa, tipo e situação, com o total de contas, compras no cartão e entradas.
+- **12 meses**: no Resumo, entradas e contas mês a mês, com tabela, total e média.
+- **Cópia de segurança**: em Ajustes, "Baixar cópia" salva um arquivo .json com tudo; "Colar uma cópia" traz de volta.
 - **Contas atrasadas**: no mês atual, um aviso mostra contas sem pagar dos últimos 6 meses.
   - Foto: no Android, o código de barras é lido na hora. Sem código, o app lê o texto da foto, o que na primeira vez baixa uns megabytes e leva até um minuto.
 - **Busca** em todos os meses, por nome, categoria, observação ou valor.
