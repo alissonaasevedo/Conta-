@@ -46,6 +46,7 @@ function rMes(){
    '<div class="leg"><span><i class="q"></i>pago <b class="money">'+brl0(k.pago)+'</b></span><span><i class="q ab"></i>a pagar <b class="money">'+brl0(k.aPagar-k.venc)+'</b></span>'+(k.venc?'<span><i class="q vc"></i>vencido <b class="money">'+brl0(k.venc)+'</b></span>':'')+'</div>':'')+delta;
   const sc=[['lancar-abrir',SV.plus,'Lançar',0]];
   if(SR&&!S.ro)sc.push(['falar',SV.mic,'Falar',0]);
+  if(!S.ro)sc.push(['ler','<svg class="i" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>','Ler boleto',0]);
   sc.push(['ver-venc',SV.tri,'Vencidas',k.nVenc],['abertas',SV.pay,'A pagar',k.nAberto],['ir:fixas',SV.fix,'Fixas',0],['ir:casal',SV.duo,'Casal',0],['ir:resumo',SV.pie,'Resumo',0],['buscar','<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>','Buscar',0]);
   $('#m-sc').innerHTML=sc.filter(x=>!(S.ro&&x[0]==='lancar-abrir')).map(([a,i,n,b])=>'<button data-act="'+a+'"><span class="ci">'+i+(b?'<span class="bdg">'+b+'</span>':'')+'</span>'+n+'</button>').join('');
   const prox=k.it.filter(c=>!naFatura(c)&&c.status!=='pago').sort((a,b)=>a.venc<b.venc?-1:1)[0];

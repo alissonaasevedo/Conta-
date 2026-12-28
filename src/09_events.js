@@ -95,6 +95,8 @@ document.addEventListener('click',e=>{
   if(act==='lancar-abrir'){abrirLancar();return}
   if(act==='falar'){falar();return}
   if(act==='buscar'){abrirBusca();return}
+  if(act==='ler'){$('#arq').click();return}
+  if(act==='fat-todas'||act==='fat-nenhuma'){for(const b of document.querySelectorAll('#sh-f [data-fi]'))b.checked=act==='fat-todas';somaFat();return}
   if(act==='lancar'){const v=$('#cmd-in').value.trim();if(v){const p=interpretar(v);if(p.valor){lancar(p);fecharLancar()}}return}
   if(act==='ajustar'){fecharLancar(false);ajustar();return}
   if(act==='form-conta'){fecharLancar(false);$('#cmd-in').value='';abrirConta();return}
@@ -138,3 +140,6 @@ $('#dlg-y').onclick=()=>fimDlg(true);$('#dlg-n').onclick=()=>fimDlg(false);
 $('#toast-b').onclick=()=>{const u=tUndo;tUndo=null;$('#toast').classList.remove('on');if(u)u()};
 $('#a-body').addEventListener('change',e=>salvarAjuste(e.target));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))fimDlg(false);else if($('#sheet').classList.contains('on'))fecharFolha();else fecharLancar()}});
+
+$('#arq').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)lerArquivo(f)});
+$('#sh-f').addEventListener('change',e=>{if(e.target.matches('[data-fi]'))somaFat()});
