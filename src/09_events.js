@@ -129,6 +129,7 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('nav.tabs button[data-v]');if(tb){irView(tb.dataset.v);return}
   const me=e.target.closest('#a-me button');if(me){UI.me=me.dataset.v;saveUI();for(const b of me.parentNode.children)b.classList.toggle('on',b===me);toast('Este aparelho é de '+me.textContent);render();return}
   const pl=e.target.closest('#a-pal .pal');if(pl){UI.paleta=pl.dataset.v;saveUI();aplicarTema();for(const b of pl.parentNode.children){b.classList.toggle('on',b===pl);b.setAttribute('aria-pressed',b===pl)}return}
+  const dn=e.target.closest('#a-dens button');if(dn){UI.compacto=dn.dataset.v==='comp';saveUI();for(const b of dn.parentNode.children)b.classList.toggle('on',b===dn);render();return}
   const tm=e.target.closest('#a-tema button');if(tm){UI.tema=tm.dataset.v;saveUI();aplicarTema();for(const b of tm.parentNode.children)b.classList.toggle('on',b===tm);return}
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.row[role=button]')){e.preventDefault();e.target.click()}});

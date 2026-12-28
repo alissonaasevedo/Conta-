@@ -390,3 +390,36 @@ main section.on{display:block}
 .t12 tr.sel td{font-weight:700;color:var(--tx)}
 .t12 tfoot td{font-weight:700;border-bottom:0}
 select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 22px,calc(100% - 13px) 22px;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+/* ── layout v5 ── */
+.tabs .in5{height:70px}
+.tabs button{position:relative}
+.tabs button[data-v].on::before{content:'';position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--acc)}
+.tabs button.on{font-weight:800}
+.tabs .tplus{color:var(--acc);gap:4px}
+.tabs .plus{width:62px;height:62px;border-radius:21px;margin:-30px auto 0;border:3px solid var(--bg);box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent)}
+.tabs .plus .i{width:28px;height:28px}
+.hero{background:linear-gradient(150deg,var(--wal2),var(--wal) 62%);color:var(--on-wal);border-color:color-mix(in srgb,var(--wal-acc) 22%,var(--line));padding:22px}
+.hero .blk-h{color:var(--on-wal2)}
+.hero .big{font-size:38px;color:var(--on-wal)}
+.hero .sub,.hero .leg{color:var(--on-wal2)}
+.hero .sub b,.hero .leg b{color:var(--on-wal)}
+.progw{display:flex;align-items:center;gap:12px;margin:16px 0 10px}
+.progw .prog{flex:1;margin:0;height:12px!important;background:rgba(255,255,255,.1)}
+.progw .pct{font-size:20px;font-weight:700;color:var(--wal-acc);line-height:1;text-align:right;flex:none}
+.progw .pct small{display:block;font-size:11px;font-weight:600;color:var(--on-wal2);margin-top:2px}
+.row{padding:14px 0;gap:15px}
+.row .tl{width:48px;height:48px;border-radius:16px}
+.row .tl svg{width:23px;height:23px}
+.rm b{font-size:16px}
+.rm small{font-size:13.5px;margin-top:2px}
+.rv .money{font-size:16px}
+body.compacto .row{padding:8px 0;gap:12px}
+body.compacto .row .tl{width:34px;height:34px;border-radius:11px}
+body.compacto .row .tl svg{width:18px;height:18px}
+body.compacto .rm b,body.compacto .rv .money{font-size:14.5px}
+body.compacto .rm small{font-size:12.5px;margin-top:0}
+body.compacto .rv{gap:2px}
+body.compacto .gsep{margin:14px 0 2px}
+.hero .delta{background:rgba(255,255,255,.08);color:var(--on-wal2)}
+.hero .delta.dn{color:var(--wal-acc)}
+.hero .leg .q.ab{background:rgba(255,255,255,.12)}

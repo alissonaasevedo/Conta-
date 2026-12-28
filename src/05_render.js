@@ -14,7 +14,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
 function render(){
   const v=UI.view,c0=cfg();if(S.loaded)setTimeout(()=>aviso.checar(),800);
-  document.body.classList.toggle('oculto',UI.oculto);
+  document.body.classList.toggle('oculto',UI.oculto);document.body.classList.toggle('compacto',!!UI.compacto);
   $('#olho').innerHTML=UI.oculto?SV.eyeoff:SV.eye;$('#olho').setAttribute('aria-label',UI.oculto?'Mostrar valores':'Ocultar valores');
   $('#av-t').textContent=iniciais(c0[UI.me]||'');
   const s=$('#sync');s.className='dot'+(S.mode==='db'&&!S.stale?' on':'');
@@ -39,10 +39,11 @@ function rMes(){
   const ant=metr(addMes(m,-1)),pf=k.tot?k.pago/k.tot:0,vf=k.tot?k.venc/k.tot:0;
   let delta='';
   if(ant.tot&&k.tot){const d=k.tot-ant.tot,p=Math.round(d/ant.tot*100);if(Math.abs(d)>=1)delta='<span class="delta '+(d>0?'up':'dn')+'">'+(d>0?SV.up:SV.down)+'<span class="money">'+brl0(Math.abs(d))+'</span> '+(d>0?'a mais':'a menos')+' que '+esc(nm(addMes(m,-1)))+(Math.abs(p)>=1?' ('+(d>0?'+':'−')+Math.abs(p)+'%)':'')+'</span>'}
+  $('#m-hero').className='blk hero';
   $('#m-hero').innerHTML='<button class="blk-h" data-act="abertas">Falta pagar em '+esc(nm(m))+SV.chev+'</button>'+
    '<div class="big">'+bigNum(k.aPagar)+'</div>'+
    '<div class="sub">'+(k.tot?'de <b class="money">'+brl(k.tot)+'</b> em '+plural(k.it.filter(c=>!naFatura(c)).length,'conta','contas')+' · '+Math.round(pf*100)+'% pago':'Nenhuma conta neste mês ainda')+'</div>'+
-   (k.tot?'<div class="prog" role="img" aria-label="'+Math.round(pf*100)+'% pago"><i class="pg" style="width:'+(pf*100)+'%"></i><i class="vc" style="width:'+(vf*100)+'%"></i></div>'+
+   (k.tot?'<div class="progw"><div class="prog" role="img" aria-label="'+Math.round(pf*100)+'% pago"><i class="pg" style="width:'+(pf*100)+'%"></i><i class="vc" style="width:'+(vf*100)+'%"></i></div><b class="pct">'+Math.round(pf*100)+'%<small>pago</small></b></div>'+
    '<div class="leg"><span><i class="q"></i>pago <b class="money">'+brl0(k.pago)+'</b></span><span><i class="q ab"></i>a pagar <b class="money">'+brl0(k.aPagar-k.venc)+'</b></span>'+(k.venc?'<span><i class="q vc"></i>vencido <b class="money">'+brl0(k.venc)+'</b></span>':'')+'</div>':'')+delta;
   const sc=[['lancar-abrir',SV.plus,'Lançar',0]];
   if(SR&&!S.ro)sc.push(['falar',SV.mic,'Falar',0]);
@@ -90,9 +91,14 @@ function rLista(m,k){
   $('#m-lista').innerHTML=agrupa(it);
   if(!S.ro)$('#m-lista').insertAdjacentHTML('beforeend','<p class="swipe-tip">Arraste para a direita para pagar, ou para a esquerda para editar.</p>');
 }
+function semana(v,h){
+  const ini=s=>{const t=utc(s),wd=(new Date(t).getUTCDay()+6)%7;return t-wd*864e5};
+  const a=ini(v),b=ini(h),k=Math.round((a-b)/(7*864e5));
+  if(k===0)return'Esta semana';if(k===1)return'Próxima semana';if(k===-1)return'Semana passada';
+  const f=t=>{const x=new Date(t);return pad(x.getUTCDate())+'/'+pad(x.getUTCMonth()+1)};return'Semana de '+f(a)+' a '+f(a+6*864e5)}
 function agrupa(it,porMes){
   const h=hojeStr(),gs=[];
-  for(const c of it){const d=dDiff(h,c.venc);const gl=porMes?cap(nomeMes(mesDe(c.venc))):d===0?'Hoje':d===1?'Amanhã':d===-1?'Ontem':SEM[new Date(utc(c.venc)).getUTCDay()]+', '+(+c.venc.slice(8))+' de '+MESES[+c.venc.slice(5,7)-1];
+  for(const c of it){const d=dDiff(h,c.venc);const gl=porMes?cap(nomeMes(mesDe(c.venc))):semana(c.venc,h);
     if(!gs.length||gs[gs.length-1].gl!==gl)gs.push({gl,cs:[]});gs[gs.length-1].cs.push({c,d})}
   return gs.map(g=>{const t=soma(g.cs.map(x=>x.c).filter(c=>ehSaida(c)&&!naFatura(c)));
     return '<div class="gsep"><span>'+esc(g.gl)+'</span><span class="money">'+(t?brl(t):'')+'</span></div><div class="rows">'+g.cs.map(x=>linha(x.c,x.d)).join('')+'</div>'}).join('');
@@ -111,7 +117,7 @@ function linha(c,d){
   if(d===undefined)d=dDiff(hojeStr(),c.venc);
   const e=estado(c),ct=cat(c.cat);
   if(ehAcerto(c))return '<div class="sw"><div class="row" data-id="'+esc(c.id)+'"><span class="tl" style="--c:var(--acc)">'+SV.swap.replace('class="i"','')+'</span><div class="rm"><b>Acerto: '+esc(nomeT(c.de))+' → '+esc(nomeT(c.para))+'</b><small>'+esc(fmtD(c.venc))+(c.obs?' · '+esc(c.obs):'')+'</small></div><div class="rv"><span class="money">'+brl(c.valor)+'</span>'+stTag(c,d)+'</div></div></div>';
-  const meta=[fmtD(c.venc),nomeT(c.titular),ehEnt(c)?ct.n:(FORMA[c.forma]||''),c.parcela?'parcela '+c.parcela:'',c.virtual?'previsto':''].filter(Boolean).map(esc).join(' · ');
+  const meta=[SEM[new Date(utc(c.venc)).getUTCDay()]+' '+fmtD(c.venc),nomeT(c.titular),ehEnt(c)?ct.n:(FORMA[c.forma]||''),c.parcela?'parcela '+c.parcela:'',c.virtual?'previsto':''].filter(Boolean).map(esc).join(' · ');
   return '<div class="sw"><div class="bk" aria-hidden="true"><span>'+(e==='paga'?(ehEnt(c)?'Voltar para a receber':'Voltar para a pagar'):(ehEnt(c)?'Recebi':'Paguei'))+'</span><span class="ed">Editar</span></div>'+
    '<div class="row'+(e==='paga'?' paga':'')+(ehEnt(c)?' ent':'')+'" data-id="'+esc(c.id)+'" role="button" tabindex="0" aria-label="'+esc((c.desc||'')+', '+brl(c.valor))+'">'+tile(c.cat,e==='paga'&&!naFatura(c))+
    '<div class="rm"><b>'+esc(c.desc||'Sem nome')+'</b><small>'+meta+'</small></div>'+
@@ -222,7 +228,8 @@ function rAjustes(){
   el.innerHTML=conta+
   '<div class="set"><h3>Quem está usando este aparelho</h3><div class="segs" id="a-me">'+['p1','p2'].map(p=>'<button type="button" data-v="'+p+'" class="'+(UI.me===p?'on':'')+'">'+esc(c0[p])+'</button>').join('')+'</div><p class="hint">Quando você marca uma conta como paga, ela fica no nome de quem está usando.</p></div>'+
   '<div class="set"><h3>Aparência</h3><div class="segs" id="a-tema">'+[['auto','Automática'],['light','Clara'],['dark','Escura']].map(([v,n])=>'<button type="button" data-v="'+v+'" class="'+(UI.tema===v?'on':'')+'">'+n+'</button>').join('')+'</div>'+
-  '<div class="fl" style="margin:16px 0 8px">Cores</div><div class="pal-grid" id="a-pal">'+PALETAS.map(([id,n,d,c])=>'<button type="button" class="pal'+(UI.paleta===id?' on':'')+'" data-v="'+id+'" aria-pressed="'+(UI.paleta===id)+'"><span class="pal-sw">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span><b>'+n+'</b><small>'+d+'</small></span></button>').join('')+'</div><p class="hint">Em todas, pago é azul e vencida é laranja, sempre com símbolo e palavra.</p></div>'+
+  '<div class="fl" style="margin:16px 0 8px">Cores</div><div class="pal-grid" id="a-pal">'+PALETAS.map(([id,n,d,c])=>'<button type="button" class="pal'+(UI.paleta===id?' on':'')+'" data-v="'+id+'" aria-pressed="'+(UI.paleta===id)+'"><span class="pal-sw">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span><b>'+n+'</b><small>'+d+'</small></span></button>').join('')+'</div><p class="hint">Em todas, pago é azul e vencida é laranja, sempre com símbolo e palavra.</p>'+
+  '<div class="fl" style="margin:16px 0 8px">Tamanho da lista</div><div class="segs" id="a-dens">'+[['conf','Confortável'],['comp','Compacta']].map(([v,n])=>'<button type="button" data-v="'+v+'" class="'+((UI.compacto?'comp':'conf')===v?'on':'')+'">'+n+'</button>').join('')+'</div><p class="hint">Confortável tem linhas maiores, boas para tocar. Compacta mostra mais contas por tela.</p></div>'+
   '<div class="set"><h3>Nomes e divisão</h3><div class="fld"><label for="a-p1">Você</label><input class="inp" id="a-p1" value="'+esc(c0.p1)+'"></div><div class="fld"><label for="a-p2">Sua esposa</label><input class="inp" id="a-p2" value="'+esc(c0.p2)+'"></div><div class="fld"><label for="a-pj">Empresa</label><input class="inp" id="a-pj" value="'+esc(c0.pj)+'"></div>'+
   '<div class="fld" style="margin-bottom:0"><label for="a-div">Quanto '+esc(c0.p1)+' paga das contas da Casa (%)</label><input class="inp" id="a-div" type="number" inputmode="numeric" min="0" max="100" value="'+(+c0.divisao)+'"><p class="hint">Usado no acerto, na aba Casal.</p></div></div>'+
   '<div class="set"><h3>Orçamento por mês</h3><p class="hint" style="margin:-4px 0 12px">Deixe em branco o que não quer controlar.</p><div class="orcg"><span><b>Teto do mês (total)</b></span><input class="inp" data-orc="meta" inputmode="decimal" placeholder="R$" aria-label="Teto do mês" value="'+esc(valorIn(c0.meta))+'">'+

@@ -52,8 +52,8 @@ const SV={
 /* ── estado ── */
 const S={mode:'init',backend:'',db:null,contas:{},fixas:{},cfg:null,loaded:false,stale:false,ro:false,sb:null,user:null};
 const UI={mes:mesDe(hojeStr()),view:'mes',fSt:'todas',fTit:'todos',dia:null,oculto:false,me:'p1',tema:'dark',paleta:'grafite'};
-try{const u=JSON.parse(localStorage.getItem('contae.ui4')||'{}');if(u.me)UI.me=u.me;UI.oculto=!!u.oculto;if(u.tema)UI.tema=u.tema;if(u.paleta&&['violeta','grafite','oceano'].includes(u.paleta))UI.paleta=u.paleta;UI.aviso=!!u.aviso;if(u.ultCopia)UI.ultCopia=u.ultCopia}catch(e){}
-const saveUI=()=>{try{localStorage.setItem('contae.ui4',JSON.stringify({me:UI.me,oculto:UI.oculto,tema:UI.tema,paleta:UI.paleta,aviso:!!UI.aviso,ultCopia:UI.ultCopia||''}))}catch(e){}};
+try{const u=JSON.parse(localStorage.getItem('contae.ui4')||'{}');if(u.me)UI.me=u.me;UI.oculto=!!u.oculto;if(u.tema)UI.tema=u.tema;if(u.paleta&&['violeta','grafite','oceano'].includes(u.paleta))UI.paleta=u.paleta;UI.aviso=!!u.aviso;UI.compacto=!!u.compacto;if(u.ultCopia)UI.ultCopia=u.ultCopia}catch(e){}
+const saveUI=()=>{try{localStorage.setItem('contae.ui4',JSON.stringify({me:UI.me,oculto:UI.oculto,tema:UI.tema,paleta:UI.paleta,aviso:!!UI.aviso,compacto:!!UI.compacto,ultCopia:UI.ultCopia||''}))}catch(e){}};
 const aplicarTema=()=>{const r=document.documentElement;if(UI.tema==='auto')delete r.dataset.theme;else r.dataset.theme=UI.tema;r.dataset.paleta=UI.paleta;
   requestAnimationFrame(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--hd').trim()||'#0B0B0D'})};
 aplicarTema();
