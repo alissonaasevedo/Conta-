@@ -1,6 +1,6 @@
 # Contaê! · contas da casa
 
-App do casal para as contas da casa, de cada um e da Clínica Santhé: o que vence, o que já foi pago, o que entrou, quanto sobra e o acerto entre os dois. Um arquivo só (`index.html`), sem build.
+App do casal para as contas da casa, de cada um e da Clínica Santhé: o que vence, o que já foi pago, o que entrou, quanto sobra e o acerto entre os dois. Um arquivo só (`index.html`), montado a partir de `src/` por `src/build.py`.
 
 ## Versão 4 · visual novo
 

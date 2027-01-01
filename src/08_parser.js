@@ -23,7 +23,7 @@ function interpretar(txt){
     if(t==='ontem'){const d=new Date(utc(h)-864e5);r.venc=d.toISOString().slice(0,10);marca(i);continue}
     if(t==='dia'&&/^\d{1,2}$/.test(n[i+1]||'')&&+n[i+1]>=1&&+n[i+1]<=31){dia=+n[i+1];marca(i,i+1);continue}
     let mm=t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
-    if(mm&&+mm[1]>=1&&+mm[1]<=31&&+mm[2]>=1&&+mm[2]<=12){let y=mm[3]?+mm[3]:+h.slice(0,4);if(y<100)y+=2000;r.venc=y+'-'+pad(+mm[2])+'-'+pad(Math.min(+mm[1],diasNoMes(y+'-'+pad(+mm[2]))));marca(i);continue}
+    if(mm&&+mm[1]>=1&&+mm[1]<=31&&+mm[2]>=1&&+mm[2]<=12){let y=mm[3]?+mm[3]:+h.slice(0,4);if(y<100)y+=2000;if(!mm[3]&&dDiff(h,y+'-'+pad(+mm[2])+'-'+pad(+mm[1]))>180)y--;r.venc=y+'-'+pad(+mm[2])+'-'+pad(Math.min(+mm[1],diasNoMes(y+'-'+pad(+mm[2]))));marca(i);continue}
     mm=t.match(/^(\d{1,2})x$/);if(mm&&+mm[1]>=2){r.rep='parc';r.parc=+mm[1];marca(i);if(n[i-1]==='em')marca(i-1);continue}
     if(/^\d{1,2}$/.test(t)&&/^(x|vezes|parcelas)$/.test(n[i+1]||'')&&+t>=2){r.rep='parc';r.parc=+t;marca(i,i+1);if(n[i-1]==='em')marca(i-1);continue}
     if(t==='todo'&&/^(mes|mes,)$/.test(n[i+1]||'')){r.rep='mensal';marca(i,i+1);continue}
@@ -55,6 +55,7 @@ function interpretar(txt){
   }else{
   for(const[id,re]of KW)if(re.test(full)){r.cat=id;break}
   if(!r.cat&&r.titular==='pj')r.cat='clinica';
+  if(!r.titular&&/\b(clinica|santhe|sante)\b/.test(full))r.titular='pj';
   if(!r.titular)r.titular=r.cat==='clinica'?'pj':'casa';
   if(!r.cat)r.cat='outros';
   if(r.cat==='cartao'&&r.forma==='cartao')r.forma='debito';
@@ -64,8 +65,9 @@ function interpretar(txt){
     else r.venc=UI.mes===mesDe(h)?h:UI.mes+'-'+pad(Math.min(10,diasNoMes(UI.mes)))}
   // descrição: o que sobrou, sem palavras de ligação nas pontas
   let ws=tk.filter((_,i)=>!usado[i]);
-  while(ws.length&&LIGA.has(norm(ws[0])))ws.shift();
-  while(ws.length&&LIGA.has(norm(ws[ws.length-1])))ws.pop();
+  while(ws.length>1&&LIGA.has(norm(ws[0])))ws.shift();
+  while(ws.length>1&&LIGA.has(norm(ws[ws.length-1])))ws.pop();
+  if(ws.length===1&&LIGA.has(norm(ws[0]))&&norm(ws[0])!=='das')ws=[];
   let desc=ws.join(' ').replace(/\s+/g,' ').trim();
   if(!desc)desc=cat(r.cat).n;
   if(r.tipo==='entrada'&&r.cat==='plantao'&&!/plant/i.test(desc))desc='Plantão '+desc;

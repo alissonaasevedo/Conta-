@@ -752,7 +752,7 @@ function rMes(){
    :'<p class="muted" style="margin-top:6px">Nenhuma fatura ou compra no cartão neste mês.</p>');
   $('#m-avisos').innerHTML='<div class="blk-h">Avisos</div><div class="car">'+insights(m,k).slice(0,6).map(cardIns).join('')+'</div>';
   // filtros
-  const n={todas:k.all.length,abertas:k.it.filter(c=>c.status!=='pago').length,vencidas:k.nVenc,pagas:k.it.filter(c=>c.status==='pago').length,entradas:k.ent.length};
+  const n={todas:k.all.length,abertas:k.nAberto,vencidas:k.nVenc,pagas:k.it.filter(c=>c.status==='pago').length,entradas:k.ent.length};
   $('#f-st').innerHTML=[['todas','Todas'],['abertas','A pagar'],['vencidas','Vencidas'],['pagas','Pagas'],['entradas','Entradas']].map(([v,t])=>'<button class="pill'+(UI.fSt===v?' on':'')+'" data-fst="'+v+'">'+(v==='vencidas'&&n[v]?SV.tri.replace('class="i"','class="i" style="width:15px;height:15px"'):'')+t+' <span class="n">'+n[v]+'</span></button>').join('');
   $('#f-tit').innerHTML=[['todos','De todos'],...TITS.map(t=>[t,nomeT(t)])].map(([v,t])=>'<button class="pill'+(UI.fTit===v?' on':'')+'" data-ftit="'+v+'">'+esc(t)+'</button>').join('');
   rLista(m,k);
@@ -763,6 +763,7 @@ function filtra(k){
   return k.all.filter(c=>{const e=estado(c);
     if(UI.fSt==='entradas')return ehEnt(c)&&(UI.fTit==='todos'||c.titular===UI.fTit);
     if(UI.fSt!=='todas'&&!ehSaida(c))return false;
+    if((UI.fSt==='abertas'||UI.fSt==='vencidas')&&naFatura(c))return false;
     if(UI.fSt==='abertas'&&e==='paga')return false;if(UI.fSt==='vencidas'&&e!=='vencida')return false;if(UI.fSt==='pagas'&&e!=='paga')return false;
     if(UI.fTit!=='todos'&&!ehAcerto(c)&&c.titular!==UI.fTit)return false;
     if(UI.fTit!=='todos'&&ehAcerto(c))return false;
@@ -1111,7 +1112,7 @@ function buscar(){
   const it=ms.flatMap(m=>itensMes(m)).filter(c=>{
     if(ehAcerto(c))return false;if(tp==='s'&&!ehSaida(c))return false;if(tp==='e'&&!ehEnt(c))return false;
     if(ct&&c.cat!==ct)return false;if(ti&&c.titular!==ti)return false;
-    if(st){const e=estado(c);if(st==='aberta'&&e==='paga')return false;if(st==='vencida'&&e!=='vencida')return false;if(st==='paga'&&e!=='paga')return false}
+    if(st){const e=estado(c);if((st==='aberta'||st==='vencida')&&naFatura(c))return false;if(st==='aberta'&&e==='paga')return false;if(st==='vencida'&&e!=='vencida')return false;if(st==='paga'&&e!=='paga')return false}
     if(q.length>=2){const t=norm([c.desc,cat(c.cat).n,c.obs,nomeT(c.titular),c.parcela?'parcela '+c.parcela:''].join(' '));if(!t.includes(q)&&!(vq>0&&Math.abs((+c.valor||0)-vq)<.005))return false}
     return true}).sort((a,b)=>a.venc<b.venc?1:-1);
   const sai=it.filter(ehSaida),contas=sai.filter(c=>!naFatura(c)),cartao=sai.filter(naFatura),ent=it.filter(ehEnt);
@@ -1136,7 +1137,7 @@ function csv(){
   baixar('contae-contas.csv','text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));
 }
 function ics(){
-  const it=[0,1,2].flatMap(i=>metr(addMes(UI.mes,i)).it).filter(c=>!naFatura(c)&&c.status!=='pago');
+  const it=[0,1,2].flatMap(i=>metr(addMes(UI.mes,i)).it).filter(c=>!naFatura(c)&&c.status!=='pago'&&c.venc>=hojeStr()&&!c.exemplo);
   if(!it.length){toast('Nenhuma conta a pagar nos próximos 3 meses');return}
   const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Contae//PT-BR','CALSCALE:GREGORIAN'];
@@ -1264,7 +1265,7 @@ function interpretar(txt){
     if(t==='ontem'){const d=new Date(utc(h)-864e5);r.venc=d.toISOString().slice(0,10);marca(i);continue}
     if(t==='dia'&&/^\d{1,2}$/.test(n[i+1]||'')&&+n[i+1]>=1&&+n[i+1]<=31){dia=+n[i+1];marca(i,i+1);continue}
     let mm=t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
-    if(mm&&+mm[1]>=1&&+mm[1]<=31&&+mm[2]>=1&&+mm[2]<=12){let y=mm[3]?+mm[3]:+h.slice(0,4);if(y<100)y+=2000;r.venc=y+'-'+pad(+mm[2])+'-'+pad(Math.min(+mm[1],diasNoMes(y+'-'+pad(+mm[2]))));marca(i);continue}
+    if(mm&&+mm[1]>=1&&+mm[1]<=31&&+mm[2]>=1&&+mm[2]<=12){let y=mm[3]?+mm[3]:+h.slice(0,4);if(y<100)y+=2000;if(!mm[3]&&dDiff(h,y+'-'+pad(+mm[2])+'-'+pad(+mm[1]))>180)y--;r.venc=y+'-'+pad(+mm[2])+'-'+pad(Math.min(+mm[1],diasNoMes(y+'-'+pad(+mm[2]))));marca(i);continue}
     mm=t.match(/^(\d{1,2})x$/);if(mm&&+mm[1]>=2){r.rep='parc';r.parc=+mm[1];marca(i);if(n[i-1]==='em')marca(i-1);continue}
     if(/^\d{1,2}$/.test(t)&&/^(x|vezes|parcelas)$/.test(n[i+1]||'')&&+t>=2){r.rep='parc';r.parc=+t;marca(i,i+1);if(n[i-1]==='em')marca(i-1);continue}
     if(t==='todo'&&/^(mes|mes,)$/.test(n[i+1]||'')){r.rep='mensal';marca(i,i+1);continue}
@@ -1296,6 +1297,7 @@ function interpretar(txt){
   }else{
   for(const[id,re]of KW)if(re.test(full)){r.cat=id;break}
   if(!r.cat&&r.titular==='pj')r.cat='clinica';
+  if(!r.titular&&/\b(clinica|santhe|sante)\b/.test(full))r.titular='pj';
   if(!r.titular)r.titular=r.cat==='clinica'?'pj':'casa';
   if(!r.cat)r.cat='outros';
   if(r.cat==='cartao'&&r.forma==='cartao')r.forma='debito';
@@ -1305,8 +1307,9 @@ function interpretar(txt){
     else r.venc=UI.mes===mesDe(h)?h:UI.mes+'-'+pad(Math.min(10,diasNoMes(UI.mes)))}
   // descrição: o que sobrou, sem palavras de ligação nas pontas
   let ws=tk.filter((_,i)=>!usado[i]);
-  while(ws.length&&LIGA.has(norm(ws[0])))ws.shift();
-  while(ws.length&&LIGA.has(norm(ws[ws.length-1])))ws.pop();
+  while(ws.length>1&&LIGA.has(norm(ws[0])))ws.shift();
+  while(ws.length>1&&LIGA.has(norm(ws[ws.length-1])))ws.pop();
+  if(ws.length===1&&LIGA.has(norm(ws[0]))&&norm(ws[0])!=='das')ws=[];
   let desc=ws.join(' ').replace(/\s+/g,' ').trim();
   if(!desc)desc=cat(r.cat).n;
   if(r.tipo==='entrada'&&r.cat==='plantao'&&!/plant/i.test(desc))desc='Plantão '+desc;
@@ -1461,7 +1464,9 @@ $('#scrim').addEventListener('click',()=>{fecharFolha();fecharLancar()});
 $('#dlg-y').onclick=()=>fimDlg(true);$('#dlg-n').onclick=()=>fimDlg(false);
 $('#toast-b').onclick=()=>{const u=tUndo;tUndo=null;$('#toast').classList.remove('on');if(u)u()};
 $('#a-body').addEventListener('change',e=>{if(e.target.id==='a-aviso'){aviso.ligar(e.target.checked);return}salvarAjuste(e.target)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>aviso.checar(),2500)});
+// virou o mês com o app aberto (ex.: 31/12 → 01/01): quem estava no mês de hoje vai para o mês novo
+let mesHoje=mesDe(hojeStr());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const m=mesDe(hojeStr());if(m!==mesHoje){if(UI.mes===mesHoje)UI.mes=m;mesHoje=m;render()}setTimeout(()=>aviso.checar(),2500)});
 setInterval(()=>aviso.checar(),36e5);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))fimDlg(false);else if($('#sheet').classList.contains('on'))fecharFolha();else fecharLancar()}});
 
@@ -1672,7 +1677,7 @@ function numCsv(s){
 function dataCsv(s){
   s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return okData(m[1]+'-'+m[2]+'-'+m[3])?m[1]+'-'+m[2]+'-'+m[3]:'';
   m=s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/);if(!m)return'';
-  let y=m[3]?+m[3]:+hojeStr().slice(0,4);if(y<100)y+=2000;const v=y+'-'+pad(+m[2])+'-'+pad(+m[1]);return okData(v)?v:'';
+  let y=m[3]?+m[3]:+hojeStr().slice(0,4);if(y<100)y+=2000;if(!m[3]&&dDiff(hojeStr(),y+'-'+pad(+m[2])+'-'+pad(+m[1]))>180)y--;const v=y+'-'+pad(+m[2])+'-'+pad(+m[1]);return okData(v)?v:'';
 }
 const CSVCOL={data:/^(data|date|dt)\b|data (da )?(compra|lan[cç]amento|transa[cç][aã]o|mov)/,desc:/descri|hist[oó]rico|lan[cç]amento|estabelecimento|title|titulo|memo|detalhe|nome|loja|benefici/,valor:/valor|amount|value|quantia|montante/,parc:/parcela|installment|presta/,tipo:/^(tipo|d\/c|c\/d|natureza|cr[eé]dito\/d[eé]bito)$/,saldo:/saldo|balance/};
 function lerCsv(t,nome){
@@ -1716,7 +1721,7 @@ function mostrarExtrato(itens){
   EXT=itens.map((i,k)=>{const o={...i,id:ids[k],ja:!!S.contas[ids[k]]||jaExt.has(ids[k]),pula:PULAX.test(i.desc)};
     if(!o.ja&&i.v<0)o.baixa=casarPendente(i,usadas);if(o.baixa)usadas.add(o.baixa.id);return o});
   const lin=EXT.map((i,k)=>{const ent=i.v>0,c=ent?catEnt(i.desc):catDe(i.desc);
-    return '<label class="row" style="cursor:pointer"><input type="checkbox" data-xi="'+k+'"'+(i.ja||i.pula?'':' checked')+' style="width:20px;height:20px;accent-color:var(--acc);flex:none">'+tile(c)+'<span class="rm"><b>'+esc(i.desc)+'</b><small>'+fmtD(i.data)+' · '+(ent?'entrada':'saída')+(i.ja?' · já lançada':'')+(i.baixa?' · marca como paga +esc(i.baixa.desc)+':'')+'</small></span><span class="rv"><span class="money">'+(ent?'+ ':'− ')+brl(Math.abs(i.v))+'</span></span></label>'}).join('');
+    return '<label class="row" style="cursor:pointer"><input type="checkbox" data-xi="'+k+'"'+(i.ja||i.pula?'':' checked')+' style="width:20px;height:20px;accent-color:var(--acc);flex:none">'+tile(c)+'<span class="rm"><b>'+esc(i.desc)+'</b><small>'+fmtD(i.data)+' · '+(ent?'entrada':'saída')+(i.ja?' · já lançada':'')+(i.baixa?' · marca como paga: '+esc(i.baixa.desc):'')+'</small></span><span class="rv"><span class="money">'+(ent?'+ ':'− ')+brl(Math.abs(i.v))+'</span></span></label>'}).join('');
   abrirFolha('Extrato da conta',
    '<div class="kv"><span>Lançamentos no arquivo</span><b>'+EXT.length+'</b></div>'+
    '<div class="kv"><span>Marcados</span><b id="ext-n"></b></div>'+
@@ -1805,7 +1810,7 @@ const ocupado=v=>{for(const b of document.querySelectorAll('#lg-f button'))b.dis
 $('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
   if(!pw){msgLogin('Digite a senha. No primeiro acesso, toque em "Primeiro acesso: criar senha".');$('#lg-pw').focus();return}
   ocupado(true);msgLogin('Entrando…');const{data,error}=await S.sb.auth.signInWithPassword({email:m,password:pw});ocupado(false);
-  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. Se você ainda não tem senha, toque em "Esqueci a senha" para criar uma.');return}
+  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. Se é a primeira vez, toque em "Primeiro acesso: criar senha". Se esqueceu a senha, toque em "Esqueci a senha".');return}
   entrou(data.session)});
 $('#lg-novo').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
   if(pw.length<8){msgLogin('Escolha uma senha com pelo menos 8 caracteres no campo Senha e toque de novo.');$('#lg-pw').focus();return}

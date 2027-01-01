@@ -47,7 +47,7 @@ const ocupado=v=>{for(const b of document.querySelectorAll('#lg-f button'))b.dis
 $('#lg-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
   if(!pw){msgLogin('Digite a senha. No primeiro acesso, toque em "Primeiro acesso: criar senha".');$('#lg-pw').focus();return}
   ocupado(true);msgLogin('Entrando…');const{data,error}=await S.sb.auth.signInWithPassword({email:m,password:pw});ocupado(false);
-  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. Se você ainda não tem senha, toque em "Esqueci a senha" para criar uma.');return}
+  if(error){msgLogin(/confirm/i.test(error.message)?'Falta confirmar o e-mail: toque no link que mandamos para '+m+' e depois entre aqui.':/rate|limit|seconds/i.test(error.message)?'Muitas tentativas. Espere um minuto.':'E-mail ou senha não conferem. Se é a primeira vez, toque em "Primeiro acesso: criar senha". Se esqueceu a senha, toque em "Esqueci a senha".');return}
   entrou(data.session)});
 $('#lg-novo').onclick=async()=>{if(!S.sb)return;const m=lgMailOk();if(!m)return;const pw=$('#lg-pw').value;
   if(pw.length<8){msgLogin('Escolha uma senha com pelo menos 8 caracteres no campo Senha e toque de novo.');$('#lg-pw').focus();return}

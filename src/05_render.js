@@ -65,7 +65,7 @@ function rMes(){
    :'<p class="muted" style="margin-top:6px">Nenhuma fatura ou compra no cartão neste mês.</p>');
   $('#m-avisos').innerHTML='<div class="blk-h">Avisos</div><div class="car">'+insights(m,k).slice(0,6).map(cardIns).join('')+'</div>';
   // filtros
-  const n={todas:k.all.length,abertas:k.it.filter(c=>c.status!=='pago').length,vencidas:k.nVenc,pagas:k.it.filter(c=>c.status==='pago').length,entradas:k.ent.length};
+  const n={todas:k.all.length,abertas:k.nAberto,vencidas:k.nVenc,pagas:k.it.filter(c=>c.status==='pago').length,entradas:k.ent.length};
   $('#f-st').innerHTML=[['todas','Todas'],['abertas','A pagar'],['vencidas','Vencidas'],['pagas','Pagas'],['entradas','Entradas']].map(([v,t])=>'<button class="pill'+(UI.fSt===v?' on':'')+'" data-fst="'+v+'">'+(v==='vencidas'&&n[v]?SV.tri.replace('class="i"','class="i" style="width:15px;height:15px"'):'')+t+' <span class="n">'+n[v]+'</span></button>').join('');
   $('#f-tit').innerHTML=[['todos','De todos'],...TITS.map(t=>[t,nomeT(t)])].map(([v,t])=>'<button class="pill'+(UI.fTit===v?' on':'')+'" data-ftit="'+v+'">'+esc(t)+'</button>').join('');
   rLista(m,k);
@@ -76,6 +76,7 @@ function filtra(k){
   return k.all.filter(c=>{const e=estado(c);
     if(UI.fSt==='entradas')return ehEnt(c)&&(UI.fTit==='todos'||c.titular===UI.fTit);
     if(UI.fSt!=='todas'&&!ehSaida(c))return false;
+    if((UI.fSt==='abertas'||UI.fSt==='vencidas')&&naFatura(c))return false;
     if(UI.fSt==='abertas'&&e==='paga')return false;if(UI.fSt==='vencidas'&&e!=='vencida')return false;if(UI.fSt==='pagas'&&e!=='paga')return false;
     if(UI.fTit!=='todos'&&!ehAcerto(c)&&c.titular!==UI.fTit)return false;
     if(UI.fTit!=='todos'&&ehAcerto(c))return false;

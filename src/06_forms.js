@@ -181,7 +181,7 @@ function buscar(){
   const it=ms.flatMap(m=>itensMes(m)).filter(c=>{
     if(ehAcerto(c))return false;if(tp==='s'&&!ehSaida(c))return false;if(tp==='e'&&!ehEnt(c))return false;
     if(ct&&c.cat!==ct)return false;if(ti&&c.titular!==ti)return false;
-    if(st){const e=estado(c);if(st==='aberta'&&e==='paga')return false;if(st==='vencida'&&e!=='vencida')return false;if(st==='paga'&&e!=='paga')return false}
+    if(st){const e=estado(c);if((st==='aberta'||st==='vencida')&&naFatura(c))return false;if(st==='aberta'&&e==='paga')return false;if(st==='vencida'&&e!=='vencida')return false;if(st==='paga'&&e!=='paga')return false}
     if(q.length>=2){const t=norm([c.desc,cat(c.cat).n,c.obs,nomeT(c.titular),c.parcela?'parcela '+c.parcela:''].join(' '));if(!t.includes(q)&&!(vq>0&&Math.abs((+c.valor||0)-vq)<.005))return false}
     return true}).sort((a,b)=>a.venc<b.venc?1:-1);
   const sai=it.filter(ehSaida),contas=sai.filter(c=>!naFatura(c)),cartao=sai.filter(naFatura),ent=it.filter(ehEnt);
@@ -206,7 +206,7 @@ function csv(){
   baixar('contae-contas.csv','text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));
 }
 function ics(){
-  const it=[0,1,2].flatMap(i=>metr(addMes(UI.mes,i)).it).filter(c=>!naFatura(c)&&c.status!=='pago');
+  const it=[0,1,2].flatMap(i=>metr(addMes(UI.mes,i)).it).filter(c=>!naFatura(c)&&c.status!=='pago'&&c.venc>=hojeStr()&&!c.exemplo);
   if(!it.length){toast('Nenhuma conta a pagar nos próximos 3 meses');return}
   const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Contae//PT-BR','CALSCALE:GREGORIAN'];

@@ -203,7 +203,7 @@ function numCsv(s){
 function dataCsv(s){
   s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return okData(m[1]+'-'+m[2]+'-'+m[3])?m[1]+'-'+m[2]+'-'+m[3]:'';
   m=s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/);if(!m)return'';
-  let y=m[3]?+m[3]:+hojeStr().slice(0,4);if(y<100)y+=2000;const v=y+'-'+pad(+m[2])+'-'+pad(+m[1]);return okData(v)?v:'';
+  let y=m[3]?+m[3]:+hojeStr().slice(0,4);if(y<100)y+=2000;if(!m[3]&&dDiff(hojeStr(),y+'-'+pad(+m[2])+'-'+pad(+m[1]))>180)y--;const v=y+'-'+pad(+m[2])+'-'+pad(+m[1]);return okData(v)?v:'';
 }
 const CSVCOL={data:/^(data|date|dt)\b|data (da )?(compra|lan[cç]amento|transa[cç][aã]o|mov)/,desc:/descri|hist[oó]rico|lan[cç]amento|estabelecimento|title|titulo|memo|detalhe|nome|loja|benefici/,valor:/valor|amount|value|quantia|montante/,parc:/parcela|installment|presta/,tipo:/^(tipo|d\/c|c\/d|natureza|cr[eé]dito\/d[eé]bito)$/,saldo:/saldo|balance/};
 function lerCsv(t,nome){
@@ -247,7 +247,7 @@ function mostrarExtrato(itens){
   EXT=itens.map((i,k)=>{const o={...i,id:ids[k],ja:!!S.contas[ids[k]]||jaExt.has(ids[k]),pula:PULAX.test(i.desc)};
     if(!o.ja&&i.v<0)o.baixa=casarPendente(i,usadas);if(o.baixa)usadas.add(o.baixa.id);return o});
   const lin=EXT.map((i,k)=>{const ent=i.v>0,c=ent?catEnt(i.desc):catDe(i.desc);
-    return '<label class="row" style="cursor:pointer"><input type="checkbox" data-xi="'+k+'"'+(i.ja||i.pula?'':' checked')+' style="width:20px;height:20px;accent-color:var(--acc);flex:none">'+tile(c)+'<span class="rm"><b>'+esc(i.desc)+'</b><small>'+fmtD(i.data)+' · '+(ent?'entrada':'saída')+(i.ja?' · já lançada':'')+(i.baixa?' · marca como paga +esc(i.baixa.desc)+':'')+'</small></span><span class="rv"><span class="money">'+(ent?'+ ':'− ')+brl(Math.abs(i.v))+'</span></span></label>'}).join('');
+    return '<label class="row" style="cursor:pointer"><input type="checkbox" data-xi="'+k+'"'+(i.ja||i.pula?'':' checked')+' style="width:20px;height:20px;accent-color:var(--acc);flex:none">'+tile(c)+'<span class="rm"><b>'+esc(i.desc)+'</b><small>'+fmtD(i.data)+' · '+(ent?'entrada':'saída')+(i.ja?' · já lançada':'')+(i.baixa?' · marca como paga: '+esc(i.baixa.desc):'')+'</small></span><span class="rv"><span class="money">'+(ent?'+ ':'− ')+brl(Math.abs(i.v))+'</span></span></label>'}).join('');
   abrirFolha('Extrato da conta',
    '<div class="kv"><span>Lançamentos no arquivo</span><b>'+EXT.length+'</b></div>'+
    '<div class="kv"><span>Marcados</span><b id="ext-n"></b></div>'+

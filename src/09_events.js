@@ -144,7 +144,9 @@ $('#scrim').addEventListener('click',()=>{fecharFolha();fecharLancar()});
 $('#dlg-y').onclick=()=>fimDlg(true);$('#dlg-n').onclick=()=>fimDlg(false);
 $('#toast-b').onclick=()=>{const u=tUndo;tUndo=null;$('#toast').classList.remove('on');if(u)u()};
 $('#a-body').addEventListener('change',e=>{if(e.target.id==='a-aviso'){aviso.ligar(e.target.checked);return}salvarAjuste(e.target)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>aviso.checar(),2500)});
+// virou o mês com o app aberto (ex.: 31/12 → 01/01): quem estava no mês de hoje vai para o mês novo
+let mesHoje=mesDe(hojeStr());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const m=mesDe(hojeStr());if(m!==mesHoje){if(UI.mes===mesHoje)UI.mes=m;mesHoje=m;render()}setTimeout(()=>aviso.checar(),2500)});
 setInterval(()=>aviso.checar(),36e5);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))fimDlg(false);else if($('#sheet').classList.contains('on'))fecharFolha();else fecharLancar()}});
 
